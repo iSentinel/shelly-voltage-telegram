@@ -472,3 +472,49 @@ were not repeated. Next: provide adequate isolated storage
 and review exact recipe binding to local OCI context, then
 actual package installation and build checks, separately
 from runtime acceptance. Recheck snapshot freshness at use.
+
+## Exact local OCI recipe binding
+
+2026-11-28. Exact #520 and narrow #472 CI 8/8 PASS.
+New non-executing QA CLI qa-bind-offline-oci-context.py binds
+the fixed recipe, OCI layout and standalone builder review
+hashes. It accepts only the exact reviewed context and base
+archive bytes for the selected platform. It replaces the
+single original FROM line with FROM qa-reviewed-base and
+adds a local-oci-binding.json record of the exact base
+manifest, required OCI layout name and frontend option.
+All other 54 original context members remain byte-identical.
+
+Five focused tests and 18 related regressions PASS. Actual
+contexts generated twice per platform and independently
+compared: 56 regular members each, one changed recipe,
+one added binding record, 54 unchanged original files.
+Wrong-platform input refused without producing an archive.
+
+AMD64 context SHA256:
+64c8fc7750d89ae2c9df5164590a5e490c6ba95a43a03ab0b202fe4e7a42e5bf
+ARM64 context SHA256:
+6cdde0958520a7d26614f9f32134e6e2b39dab4275848948d30f6c9440050313
+Binding review SHA256:
+f688cc09f7c70ac4fd59ba1fb37078ab1455661ff023eafea0c35eb2559306e0
+Protected archives: /var/tmp/svt-local-oci-binding.fczZOu
+
+This is a recipe binding record, not an executable launch
+authorization. A future builder invocation must explicitly
+supply the recorded local OCI layout and exact frontend option
+in an isolated offline environment; a bare named FROM may
+otherwise resolve through a registry. Only the independent
+AMD64 COPY-only resolver has been qualified. ARM64 execution,
+actual RUN and inventory checks remain open.
+
+Rechecked the three signed snapshot InRelease identities and
+expiry; updates/security unexpired at observation. Stable
+recency policy remains unapproved. Recheck at actual build use.
+
+Read-only storage audit: QA114 4 GiB rootfs, 331 MiB available;
+temporary standalone state 459 MiB. Proxmox local-lvm thin
+pool approximately 1.02 TiB available (data 38.86%, metadata
+1.58%). Proposed separate 8 GiB QA workspace or expansion
+of QA114 rootfs to 12 GiB after owner authorization and
+backup review. No storage changes or historical cache deletion
+made. No app build or repetition of blocked integrated trials.
