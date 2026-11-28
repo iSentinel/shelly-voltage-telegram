@@ -1,0 +1,40 @@
+time="2026-11-28T16:16:50Z" level=warning msg="failed check for fsverity support" error="enable fsverity failed: operation not supported" path=/var/tmp/svt-buildx-cli-review.FASTLm/base
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 121B done
+#1 DONE 0.0s
+
+#2 [context base] load metadata for docker.io/library/base@sha256:aaf08c5490d52cd92bc27142a5215b1e47355a5eaf9adfad2a0fbc022d0b5490
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [context base] OCI load from client
+#4 resolve docker.io/library/base@sha256:aaf08c5490d52cd92bc27142a5215b1e47355a5eaf9adfad2a0fbc022d0b5490 done
+#4 DONE 0.0s
+
+#4 [context base] OCI load from client
+#4 sha256:6f058ad03f0cab30c01926ad20e38348fe53783080f5309e4bfc4d2709c5fbaf 251B / 251B 0.0s done
+#4 sha256:789960dca7c613e9d8872d4790f2ec423b8fe17f52989c6225982f28696e7315 1.29MB / 1.29MB 0.1s done
+#4 sha256:7d824d9f832184c4084576664b622717cb0eb579b504f2079d3b4ac36454761f 11.92MB / 11.92MB 0.3s done
+#4 sha256:6fc242d221a673263eabd14a9ad9584d3177c96e5cb504c891497338e2f912f5 5.24MB / 29.86MB 0.2s
+#4 sha256:6fc242d221a673263eabd14a9ad9584d3177c96e5cb504c891497338e2f912f5 12.58MB / 29.86MB 0.3s
+#4 sha256:6fc242d221a673263eabd14a9ad9584d3177c96e5cb504c891497338e2f912f5 26.21MB / 29.86MB 0.5s
+#4 sha256:6fc242d221a673263eabd14a9ad9584d3177c96e5cb504c891497338e2f912f5 29.86MB / 29.86MB 0.5s done
+#4 extracting sha256:6fc242d221a673263eabd14a9ad9584d3177c96e5cb504c891497338e2f912f5 done
+#4 DONE 0.6s
+
+#5 [stage-1 1/1] COPY --from=source /usr/lib/os-release /os-release
+#5 ERROR: failed to create temp dir: stat /run/user/0: no such file or directory
+------
+ > [stage-1 1/1] COPY --from=source /usr/lib/os-release /os-release:
+------
+Dockerfile:3
+--------------------
+   1 |     FROM base AS source
+   2 |     FROM scratch
+   3 | >>> COPY --from=source /usr/lib/os-release /os-release
+   4 |     
+--------------------
+error: failed to solve: failed to compute cache key: failed to create temp dir: stat /run/user/0: no such file or directory

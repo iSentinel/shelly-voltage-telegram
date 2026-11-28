@@ -1,0 +1,16 @@
+time="2026-11-28T16:16:49Z" level=warning msg="CDI setup error /etc/buildkit/cdi: failed to monitor for changes: no such file or directory"
+time="2026-11-28T16:16:49Z" level=warning msg="CDI setup error /etc/cdi: failed to monitor for changes: no such file or directory"
+time="2026-11-28T16:16:49Z" level=warning msg="CDI setup error /var/run/cdi: failed to monitor for changes: no such file or directory"
+time="2026-11-28T16:16:50Z" level=warning msg="failed check for fsverity support" error="enable fsverity failed: operation not supported" path=/var/tmp/svt-standalone-builder-qa.XW9PzV/state/runc-native/content
+time="2026-11-28T16:16:50Z" level=warning msg="git source cannot be enabled: failed to find git binary: exec: \"git\": executable file not found in $PATH"
+time="2026-11-28T16:16:50Z" level=info msg="found worker \"ifd7ngr26uqox33w0on1lf60v\", labels=map[org.mobyproject.buildkit.worker.executor:oci org.mobyproject.buildkit.worker.hostname:shelly-docker-reboot-qa org.mobyproject.buildkit.worker.network:host org.mobyproject.buildkit.worker.oci.process-mode:sandbox org.mobyproject.buildkit.worker.selinux.enabled:false org.mobyproject.buildkit.worker.snapshotter:native], platforms=[linux/amd64 linux/amd64/v2 linux/amd64/v3 linux/386]"
+time="2026-11-28T16:16:50Z" level=info msg="found 1 workers, default=\"ifd7ngr26uqox33w0on1lf60v\""
+time="2026-11-28T16:16:50Z" level=warning msg="currently, only the default worker can be used."
+time="2026-11-28T16:16:50Z" level=info msg="running server on /var/tmp/svt-standalone-builder-qa.XW9PzV/buildkit.sock"
+time="2026-11-28T16:16:51Z" level=error msg="/moby.buildkit.v1.Control/Solve returned error: rpc error: code = Unknown desc = failed to compute cache key: failed to create temp dir: stat /run/user/0: no such file or directory" spanID=dbf9c446b6889fa2 traceID=ff258a06ea572d1f4475972e7f26967b
+time="2026-11-28T16:16:51Z" level=info msg="stopping server"
+buildkitd: got SIGTERM/SIGINT, forcing shutdown
+github.com/moby/buildkit/util/appcontext.initContexts.func1.1
+	/src/util/appcontext/appcontext.go:53
+runtime.goexit
+	/usr/local/go/src/runtime/asm_amd64.s:1264

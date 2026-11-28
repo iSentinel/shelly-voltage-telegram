@@ -1,0 +1,3 @@
+NO_STANDALONE_DAEMON
+/dev/mapper/pve-vm--114--disk--0 4143677440 3566014464 346140672  92% /
+e249e69c32d81350fdd6b05ac5575255f14e380ba14b8454acea14e49f088bfa  /var/tmp/svt-standalone-builder-qa.XW9PzV/probe-output/os-release

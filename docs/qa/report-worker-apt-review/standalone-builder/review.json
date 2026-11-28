@@ -1,0 +1,67 @@
+{
+  "application_build_executed": false,
+  "arm64_verified": false,
+  "assets": {
+    "buildkit-v0.35.1.linux-amd64.provenance.json": {
+      "digest": "sha256:a3394b40e135c76a5af7a266ac40c3a19c44ee0a4702a5869c0b0f656acde663",
+      "size": 180887
+    },
+    "buildkit-v0.35.1.linux-amd64.sbom.json": {
+      "digest": "sha256:d87c4710ee1c9204d4c3c635b5d9f9df86af650a15916f09ef351de07629de55",
+      "size": 680645
+    },
+    "buildkit-v0.35.1.linux-amd64.sigstore.json": {
+      "digest": "sha256:d296acacfc5a138f8c3be05f04e563c6cdb0c94394d3740d0e6532674a86d42d",
+      "size": 251671
+    },
+    "buildkit-v0.35.1.linux-amd64.tar.gz": {
+      "digest": "sha256:b248c2b91698aafef11818fe8b681dc5e341581f7d5676709ff45ca1f29b0408",
+      "size": 94617646
+    }
+  },
+  "base_archive_sha256": "d72e07356e597f7f0511a7e6dc6d2edf5af0c240e4fbd514ca6704c176e1d9b7",
+  "base_manifest_digest": "sha256:aaf08c5490d52cd92bc27142a5215b1e47355a5eaf9adfad2a0fbc022d0b5490",
+  "binaries": {
+    "buildctl": {
+      "sha256": "8dcabb46a64c0955b001d93220632e1ee0a8c70b0c90edb3e882e8e815405153",
+      "size": 35092081
+    },
+    "buildkit-runc": {
+      "sha256": "bffb2e04341a44eb99167b764881007ff0dd7eb976c502feeaa2b98f56fe21b0",
+      "size": 14207336
+    },
+    "buildkitd": {
+      "sha256": "56fc35278d0a32f20eec7d11c6413775e2786ae9cef22c9dfdbac85e8383cb4d",
+      "size": 81658881
+    }
+  },
+  "commit": "412cc86ad3c4252b82e929f9b1b1ad167376ded8",
+  "daemon_stopped": true,
+  "deployment_authorized": false,
+  "first_probe_exit": 1,
+  "logs_sha256": {
+    "cosign.log": "80a53f76c7ed6969dade3b6ee47cdb753162db7c00be625448999d08bae77ed8",
+    "daemon-retry.log": "04f5d4f8be6ba4e58032364e0c51e0e45cd803a96f91fb135d55a78b433ce900",
+    "daemon.log": "7023cf551b0de0d1c7933340bd0889887c0d04d9fa04b51ba0665271569b466d",
+    "final-state.txt": "08284ac6426297339958cd1fbe335b7c775d9d28355ab50b32503e618c9c819d",
+    "probe-retry.log": "8b942521649e3575cb3881d1a5c65eef7030ff553e3557413d95b2f5fa26b4c7",
+    "probe.log": "0f968941c214a2662cc7c98b1274766b29f7029cb8857753f95560b6b1512b28",
+    "workers-retry.log": "3427ef968b0131a03d8914ba5ad349d338e763afc34f8732ebcbcd89c776fb16",
+    "workers.log": "3427ef968b0131a03d8914ba5ad349d338e763afc34f8732ebcbcd89c776fb16"
+  },
+  "original_base_file_exact_match": true,
+  "output_bytes": 286,
+  "output_sha256": "e249e69c32d81350fdd6b05ac5575255f14e380ba14b8454acea14e49f088bfa",
+  "published_provenance_matches_signed_statement": true,
+  "qa_free_bytes_after": 346140672,
+  "release": "v0.35.1",
+  "release_authorized": false,
+  "retry_exit": 0,
+  "reusable_workflow_commit": "cbc9d42f8c89a55623392aadd03600965b80e963",
+  "run_instructions_executed": false,
+  "security_clearance": false,
+  "signed_archive_provenance_verified": true,
+  "status": "PASS_STANDALONE_AMD64_COPY_ONLY_OCI_RESOLVER",
+  "tag_object": "a8968b7a0ed010b1db5a65e09f1b1990c205cbe3",
+  "upstream_workflow_sha256": "41d2952036f9cbab2e4ba531a9a89698330e311a7ed44bb0ff064c748271460a"
+}
