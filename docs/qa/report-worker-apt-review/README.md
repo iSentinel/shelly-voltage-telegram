@@ -419,3 +419,56 @@ native or emulated platform strategy. The stable snapshot
 recency policy remains open. No actual application build,
 runtime qualification, release, signing, production change
 or repetition of earlier blocked integrated trials.
+
+## Standalone BuildKit provenance and AMD64 OCI resolver qualification
+
+2026-11-28. Exact #519 and narrow #472 CI 8/8 PASS.
+Selected upstream BuildKit v0.35.1 (published 2026-11-19).
+Downloaded four AMD64 assets: archive, SLSA provenance,
+SBOM and Sigstore bundle. All exact sizes and SHA256 values
+matched GitHub release metadata. Cosign 3.0.6 verified the
+archive's SLSA v1 attestation with the exact reusable workflow
+identity and issuer, source repository moby/buildkit, tag
+refs/tags/v0.35.1 and commit 412cc86ad3c4252b82e929f9b1b1ad167376ded8.
+The tag object a8968b7a0ed010b1db5a65e09f1b1990c205cbe3
+resolves to that commit. The tagged upstream workflow pins
+docker/github-builder bake.yml at cbc9d42f8c89a55623392aadd03600965b80e963.
+The signed statement matches published provenance and binds
+the archive digest. SBOM bytes were hash-verified, not
+independently signed or assessed for vulnerability clearance.
+
+Extracted only buildctl, buildkitd and buildkit-runc; verified
+binary hashes after transfer into a private QA114 directory.
+Both BuildKit binaries report the expected release and commit.
+Standalone daemon used a private Unix socket and state directory,
+native snapshotter, normal process sandbox and OCI worker; no
+containerd worker. Worker network host is the isolated LXC
+namespace (only loopback); the probe requested network-none.
+No LXC or host security settings were changed.
+
+First independent COPY-only resolver probe resolved the
+original local AMD64 OCI manifest and loaded all four compressed
+layers, then failed because /run/user/0 was absent. Corrected
+only the temporary XDG_RUNTIME_DIR in the private QA directory.
+Second probe resolved the same manifest, extracted all four
+layers and copied one file to local output with exit 0.
+Independent comparison against original layer 0 confirmed
+the exact 286-byte /usr/lib/os-release, SHA256
+e249e69c32d81350fdd6b05ac5575255f14e380ba14b8454acea14e49f088bfa.
+Daemon stopped after both attempts; final no standalone
+buildkitd process, no running Docker containers, loopback only.
+
+Evidence under standalone-builder/: original first and retry
+logs, Cosign result, final state and review.json. Protected
+upstream assets: /var/tmp/svt-standalone-buildkit-review.RJavcN.
+QA state: /var/tmp/svt-standalone-builder-qa.XW9PzV.
+Native snapshotter consumed space; 346140672 bytes (331 MiB)
+remain. No historical artifacts deleted. This is a storage
+blocker for the full package-installation build, not a
+resolver failure. ARM64 still not advertised. No RUN step,
+app build, package installation, runtime, signing, release
+or production change. Earlier blocked integrated trials
+were not repeated. Next: provide adequate isolated storage
+and review exact recipe binding to local OCI context, then
+actual package installation and build checks, separately
+from runtime acceptance. Recheck snapshot freshness at use.

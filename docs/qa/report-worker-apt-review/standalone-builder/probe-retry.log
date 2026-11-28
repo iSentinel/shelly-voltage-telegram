@@ -1,0 +1,30 @@
+time="2026-11-28T16:17:46Z" level=warning msg="failed check for fsverity support" error="enable fsverity failed: operation not supported" path=/var/tmp/svt-buildx-cli-review.FASTLm/base
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 121B done
+#1 DONE 0.0s
+
+#2 [context base] load metadata for docker.io/library/base@sha256:aaf08c5490d52cd92bc27142a5215b1e47355a5eaf9adfad2a0fbc022d0b5490
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [context base] OCI load from client
+#4 resolve docker.io/library/base@sha256:aaf08c5490d52cd92bc27142a5215b1e47355a5eaf9adfad2a0fbc022d0b5490 done
+#4 extracting sha256:6fc242d221a673263eabd14a9ad9584d3177c96e5cb504c891497338e2f912f5
+#4 extracting sha256:6fc242d221a673263eabd14a9ad9584d3177c96e5cb504c891497338e2f912f5 1.8s done
+#4 extracting sha256:789960dca7c613e9d8872d4790f2ec423b8fe17f52989c6225982f28696e7315
+#4 extracting sha256:789960dca7c613e9d8872d4790f2ec423b8fe17f52989c6225982f28696e7315 3.0s done
+#4 extracting sha256:7d824d9f832184c4084576664b622717cb0eb579b504f2079d3b4ac36454761f
+#4 extracting sha256:7d824d9f832184c4084576664b622717cb0eb579b504f2079d3b4ac36454761f 4.2s done
+#4 extracting sha256:6f058ad03f0cab30c01926ad20e38348fe53783080f5309e4bfc4d2709c5fbaf
+#4 extracting sha256:6f058ad03f0cab30c01926ad20e38348fe53783080f5309e4bfc4d2709c5fbaf 4.9s done
+#4 DONE 14.0s
+
+#5 [stage-1 1/1] COPY --from=source /usr/lib/os-release /os-release
+#5 DONE 0.0s
+
+#6 exporting to client directory
+#6 copying files 321B done
+#6 DONE 0.0s

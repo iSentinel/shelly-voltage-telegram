@@ -1,3 +1,19 @@
+## 2026-11-28 — standalone AMD64 OCI resolver qualification
+
+- Exact #519 and narrow #472 CI 8/8 PASS.
+- Upstream BuildKit v0.35.1 archive and three companion assets
+  hash-verified; Cosign SLSA attestation PASS, exact tag and commit.
+- Three binary hashes verified in isolated QA114; standalone
+  native OCI worker with private socket and state.
+- First local OCI COPY probe failed missing /run/user/0; private
+  XDG_RUNTIME_DIR correction, second probe PASS exit 0.
+- Independent exact original base file match; daemon stopped.
+- NEXT: sufficient isolated storage (331 MiB remaining), exact
+  recipe/local context binding and actual package-install build.
+  ARM64 strategy, runtime, security and signing remain open.
+- No application build, RUN, production change or repetition
+  of previously blocked integrated trials.
+
 ## 2026-11-28 — actual embedded builder capability probe
 
 - Exact #518 and narrow #472 CI 8/8 PASS.
