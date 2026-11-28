@@ -1,3 +1,17 @@
+## 2026-11-28 — exact local OCI recipe binding
+
+- Exact #520 and narrow #472 CI 8/8 PASS.
+- Read-only storage audit: QA114 331 MiB free; thin pool
+  capacity available. No resize or cache deletion.
+- New binding CLI, five tests plus 18 related regressions PASS.
+- Both bound archives reproducible; 54 original members unchanged,
+  exact FROM replacement and binding record; wrong base refused.
+- Rechecked snapshot signatures and expiry; stable policy open.
+- NEXT: owner-authorized isolated workspace capacity, exact
+  local binding at invocation and actual AMD64 build.
+  ARM64 execution, runtime, security and signing remain open.
+- No application build, deployment or repeat of blocked trials.
+
 ## 2026-11-28 — standalone AMD64 OCI resolver qualification
 
 - Exact #519 and narrow #472 CI 8/8 PASS.

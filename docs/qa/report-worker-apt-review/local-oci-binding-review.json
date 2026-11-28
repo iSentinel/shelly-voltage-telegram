@@ -1,0 +1,49 @@
+{
+  "build_executed": false,
+  "deployment_authorized": false,
+  "platforms": {
+    "amd64": {
+      "archive_sha256": "64c8fc7750d89ae2c9df5164590a5e490c6ba95a43a03ab0b202fe4e7a42e5bf",
+      "binding": {
+        "base_archive_sha256": "d72e07356e597f7f0511a7e6dc6d2edf5af0c240e4fbd514ca6704c176e1d9b7",
+        "base_manifest_digest": "sha256:aaf08c5490d52cd92bc27142a5215b1e47355a5eaf9adfad2a0fbc022d0b5490",
+        "build_authorized": false,
+        "builder_commit": "412cc86ad3c4252b82e929f9b1b1ad167376ded8",
+        "deployment_authorized": false,
+        "frontend": "dockerfile.v0",
+        "frontend_context": "context:qa-reviewed-base=oci-layout://qa-reviewed-base@sha256:aaf08c5490d52cd92bc27142a5215b1e47355a5eaf9adfad2a0fbc022d0b5490",
+        "oci_layout_name": "qa-reviewed-base",
+        "platform": "linux/amd64",
+        "recipe_sha256": "cd8aefab169e6db71cf6a2f2bf06532aac1d24e4f655124f556182e689b8a031",
+        "resolver_qualified": true,
+        "source_context_sha256": "9d9ff61a6ae5db01e0ee13068f596c5cbf9402f282bfe9ff59addede2dc52001"
+      },
+      "bytes": 37713920,
+      "members": 56,
+      "reproducible": true,
+      "unchanged_original_members": 54
+    },
+    "arm64": {
+      "archive_sha256": "6cdde0958520a7d26614f9f32134e6e2b39dab4275848948d30f6c9440050313",
+      "binding": {
+        "base_archive_sha256": "773a58e94acedd6799e0ff7ea135ed8587c73b568c1b97f9ab310bd9bea5db26",
+        "base_manifest_digest": "sha256:7b58e4266b99c869d2225c050345f7c7fec255d9e3baeca19ea7de9411411c91",
+        "build_authorized": false,
+        "builder_commit": "412cc86ad3c4252b82e929f9b1b1ad167376ded8",
+        "deployment_authorized": false,
+        "frontend": "dockerfile.v0",
+        "frontend_context": "context:qa-reviewed-base=oci-layout://qa-reviewed-base@sha256:7b58e4266b99c869d2225c050345f7c7fec255d9e3baeca19ea7de9411411c91",
+        "oci_layout_name": "qa-reviewed-base",
+        "platform": "linux/arm64",
+        "recipe_sha256": "cd8aefab169e6db71cf6a2f2bf06532aac1d24e4f655124f556182e689b8a031",
+        "resolver_qualified": false,
+        "source_context_sha256": "3b8157c4fa4693e915b6aaaa110d8774fc782268eeaa2dfe827504e87c18d2de"
+      },
+      "bytes": 36567040,
+      "members": 56,
+      "reproducible": true,
+      "unchanged_original_members": 54
+    }
+  },
+  "status": "QA_LOCAL_OCI_BINDING_REVIEW_ONLY"
+}
