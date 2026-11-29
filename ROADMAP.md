@@ -1,3 +1,18 @@
+## 2026-11-29 — measured input sizes and QA capacity decision
+
+- Exact #521 and narrow #472 CI 8/8 PASS.
+- Actual input size review: workspace planning estimate 2.00 GiB
+  amd64, 2.14 GiB arm64; only 331 MiB free in QA114.
+- Previous COPY-only state allocated 459 MiB; propose separate
+  8 GiB QA workspace, no historical data deletion.
+- Both bound contexts and OCI layouts independently reverified;
+  three snapshot signatures and expiry rechecked.
+- BLOCKED: owner-authorized storage provisioning and build
+  admission; stable snapshot recency policy remains open.
+- NEXT: provision reviewed isolated workspace, actual AMD64
+  offline build and installed inventories; ARM64/runtime open.
+- No storage mutation, application build or production changes.
+
 ## 2026-11-28 — exact local OCI recipe binding
 
 - Exact #520 and narrow #472 CI 8/8 PASS.
