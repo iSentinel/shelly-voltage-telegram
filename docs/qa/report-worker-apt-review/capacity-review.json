@@ -1,0 +1,36 @@
+{
+  "build_authorized": false,
+  "current_qa_free_bytes": 346140672,
+  "observed_native_probe_allocated_bytes": 480735232,
+  "platforms": {
+    "amd64": {
+      "base_layer_regular_file_bytes": [
+        78861480,
+        3792136,
+        35697918,
+        0
+      ],
+      "base_regular_file_bytes": 118351534,
+      "context_bytes": 37713920,
+      "deb_installed_size_bytes": 110192640,
+      "estimated_workspace_bytes": 2142909176,
+      "wheel_uncompressed_bytes": 19890704
+    },
+    "arm64": {
+      "base_layer_regular_file_bytes": [
+        100681529,
+        3837170,
+        39033105,
+        0
+      ],
+      "base_regular_file_bytes": 143551804,
+      "context_bytes": 36567040,
+      "deb_installed_size_bytes": 121759744,
+      "estimated_workspace_bytes": 2300086996,
+      "wheel_uncompressed_bytes": 22991225
+    }
+  },
+  "proposed_workspace_bytes": 8589934592,
+  "status": "CAPACITY_ESTIMATE_ONLY",
+  "storage_change_authorized": false
+}

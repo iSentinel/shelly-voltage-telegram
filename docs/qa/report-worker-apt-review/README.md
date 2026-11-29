@@ -518,3 +518,50 @@ pool approximately 1.02 TiB available (data 38.86%, metadata
 of QA114 rootfs to 12 GiB after owner authorization and
 backup review. No storage changes or historical cache deletion
 made. No app build or repetition of blocked integrated trials.
+
+## Measured input sizes and QA capacity decision
+
+2026-11-29. Exact #521 and narrow #472 CI 8/8 PASS.
+Read the actual verified base tar regular-member sizes, DEB
+Installed-Size control fields and wheel ZIP expanded sizes
+for both architectures, rechecking compressed artifact hashes.
+Capacity planning formula: four times the sum of those three
+sizes, plus twice the bound context size, plus 1 GiB reserve.
+This is a heuristic planning estimate, not a measured build
+peak or guaranteed upper bound.
+
+| Target | Base regular bytes | DEB installed-size bytes | Expanded wheel bytes | Estimated workspace bytes |
+| --- | ---: | ---: | ---: | ---: |
+| amd64 | 118351534 | 110192640 | 19890704 | 2142909176 |
+| arm64 | 143551804 | 121759744 | 22991225 | 2300086996 |
+
+The actual previous native COPY-only probe state occupied
+480735232 allocated bytes. QA114 rootfs remains 4 GiB with
+346140672 available bytes, 92% used. Thin pool has
+1096108121 KiB available at observation (38.87% used).
+Recommend a separate 8 GiB QA workspace rather than deleting
+historical evidence or irreversibly expanding rootfs. This
+requires owner authorization and a reviewed storage setup.
+No capacity or guest configuration change performed.
+
+Independently rechecked both 56-member bound context archives,
+51 payload hashes per target, exact recipe and binding, and
+all six original OCI descriptor sizes/hashes per target.
+Reverified three snapshot InRelease signatures and expiry.
+Updates/security remain unexpired; stable recency policy is
+not approved. Previous AMD64 COPY-only resolver qualification
+does not establish successful RUN or application installation.
+ARM64 resolver/runtime remains unqualified.
+
+Capacity review SHA256:
+c06de78492d8d1adeb9a3d4bf0a35371fce886662215c3dd5aa8feb36c5ac643
+Admission review SHA256:
+44f281da6a7f8b6e1841174ed52f3a2c62a87911b80b1742c700629717755af5
+Raw evidence: /var/tmp/svt-build-capacity-review.myr1Qx
+
+Build admission BLOCKED_STORAGE_AND_APPROVAL. Next substantive
+step is owner-authorized workspace provisioning, followed by
+freshness and actual AMD64 offline build checks. Do not treat
+additional static review as successful application build.
+No build, production change, signing, release or repetition
+of previously blocked integrated trials.

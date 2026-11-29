@@ -1,0 +1,44 @@
+{
+  "build_authorized": false,
+  "checked_at": "2026-11-29T10:25:40.716104+00:00",
+  "deployment_authorized": false,
+  "platforms": {
+    "amd64": {
+      "base_archive_sha256": "d72e07356e597f7f0511a7e6dc6d2edf5af0c240e4fbd514ca6704c176e1d9b7",
+      "base_blobs_verified": 6,
+      "base_manifest_digest": "sha256:aaf08c5490d52cd92bc27142a5215b1e47355a5eaf9adfad2a0fbc022d0b5490",
+      "context_sha256": "64c8fc7750d89ae2c9df5164590a5e490c6ba95a43a03ab0b202fe4e7a42e5bf",
+      "estimated_workspace_bytes": 2142909176,
+      "payload_hashes_verified": 51,
+      "resolver_qualified": true
+    },
+    "arm64": {
+      "base_archive_sha256": "773a58e94acedd6799e0ff7ea135ed8587c73b568c1b97f9ab310bd9bea5db26",
+      "base_blobs_verified": 6,
+      "base_manifest_digest": "sha256:7b58e4266b99c869d2225c050345f7c7fec255d9e3baeca19ea7de9411411c91",
+      "context_sha256": "6cdde0958520a7d26614f9f32134e6e2b39dab4275848948d30f6c9440050313",
+      "estimated_workspace_bytes": 2300086996,
+      "payload_hashes_verified": 51,
+      "resolver_qualified": false
+    }
+  },
+  "qa_free_bytes": 346140672,
+  "qa_storage_sufficient": false,
+  "snapshot": {
+    "trixie": {
+      "signature_verified": true,
+      "valid_until": null
+    },
+    "trixie-security": {
+      "signature_verified": true,
+      "valid_until": "2026-12-03T21:03:36+00:00"
+    },
+    "trixie-updates": {
+      "signature_verified": true,
+      "valid_until": "2026-12-03T20:15:07+00:00"
+    }
+  },
+  "stable_recency_policy_approved": false,
+  "status": "BLOCKED_STORAGE_AND_APPROVAL",
+  "storage_change_authorized": false
+}
