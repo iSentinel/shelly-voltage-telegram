@@ -1,3 +1,13 @@
+## 0.5.29-hw - keep confirmed status current during uncertain publication
+
+- Refresh an existing confirmed photo when its exact pending-send binding
+  matches, without clearing the intent or creating a duplicate message.
+- Keep recovery status current while the unresolved rotation remains pending.
+- Expose publication reconciliation flags and last acknowledged status age
+  separately from Telegram polling and meter liveness.
+- Retain the signed supervisor, SQLite writer fence and update/rollback
+  policies from 0.5.28-hw.
+
 ## 0.5.28-hw - supervised updates and release checks
 
 - Upgrade an already supervised monitor with a signed source archive

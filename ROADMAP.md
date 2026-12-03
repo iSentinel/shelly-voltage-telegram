@@ -1,3 +1,17 @@
+## 2026-12-03 — 0.5.29-hw versioned QA candidate
+
+- Exact release-line port b1eaada: CI 47090911596 4/4 PASS, including
+  unit suites, source reproducibility, Docker build and networkless imports
+  for Python 3.11/3.12/3.13 jobs.
+- Local Proxmox full suite: 2716 tests, 6 failures/43 errors; observed
+  private QA directory traversal failure for unprivileged subprocesses.
+  Do not treat that run as a PASS. Local targeted 210/210 and packaging PASS.
+- Versioned candidate updates VERSION and RELEASE_VERSION only; LIVE_VERSION
+  is unchanged. No signing, tag creation, publication or production cutover.
+- NEXT: candidate exact-head CI, signed multi-platform source/image pair
+  admission and isolated update/rollback acceptance. CT114 storage remains
+  constrained; do not prune prior evidence without an exact inventory.
+
 ## 2026-12-03 — release-line pending status refresh candidate
 
 - Production 0.5.27-hw: natural recovery observed after owner reconciliation;
