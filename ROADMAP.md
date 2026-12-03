@@ -1,3 +1,16 @@
+## 2026-12-03 — confirmed-photo refresh during unresolved publish
+
+- Incident in production 0.5.27-hw: pending graphic send blocked offline
+  status updates; verified edit and backed-up SQLite reconciliation restored
+  the existing status without restarting the bot.
+- Source QA: exact-bound photo refresh during unresolved publication;
+  no duplicate send, marker clearance, identity change or cleanup.
+- Recovery refresh retains rotation and send intents; malformed or
+  mismatched bindings and legacy confirmation stay blocked.
+- NEXT: exact-head CI, publication-state observability and separate
+  approved release/deployment. Natural power restoration is not yet
+  verified; keep production image unchanged.
+
 ## 2026-11-10T18:45:01+02:00 Gateway: 24 hourly YASNO tiles + battery windows
 
 - User requested layout resembling a colored hourly Telegram schedule:

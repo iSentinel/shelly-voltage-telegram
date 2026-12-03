@@ -3458,16 +3458,21 @@ class Monitor:
             return self._update_graphic_status_locked(text)
 
     def _update_graphic_status_locked(self, text: str) -> bool:
-        """Edit only a known post; never race an uncertain publish."""
+        """Refresh a verified photo without resolving an uncertain send."""
 
         if self.legacy_confirmation_pending():
             return False
-        if (
-            self.storage.get_meta("telegram_graphic_publish_pending")
-            is not None
-        ):
-            return False
-        if not self.storage.get_meta(self.status_message_key()):
+        stored = self.storage.get_meta(self.status_message_key())
+        pending = self.storage.get_meta("telegram_graphic_publish_pending")
+        if pending is not None:
+            target = self.telegram.status_chat_id
+            if (
+                not self.valid_legacy_status_target(stored, target)
+                or pending != f"{target}:{stored}"
+                or self.status_media_kind() != "photo"
+            ):
+                return False
+        if not stored:
             return self._publish_graphic_status_locked(text, notify=False)
         with tempfile.TemporaryDirectory(prefix="shelly-status-") as folder:
             image, caption = self.graphic_status_media(text, folder)
@@ -3604,7 +3609,11 @@ class Monitor:
         ):
             return
         latest_id = self.storage.get_meta(key)
-        if latest_id:
+        if (
+            latest_id
+            and self.storage.get_meta("telegram_graphic_publish_pending")
+            is None
+        ):
             self.ensure_status_pinned(int(latest_id))
         self.last_sent_voltage = voltage
         self.last_sent_connectivity = connectivity
@@ -3733,6 +3742,14 @@ class Monitor:
         self.storage.set_meta(
             RECOVERY_ROTATION_PENDING_KEY, str(self.last_recovery_at)
         )
+        if self.storage.get_meta(
+            "telegram_graphic_publish_pending"
+        ) is not None and self.update_graphic_status(
+            multiphase_status_text(self)
+        ):
+            # Keep both intents unresolved; only the existing photo changed.
+            self.finish_voltage_status_update()
+            return
         self.last_telegram = 0.0
         self.last_sent_connectivity = None
 
