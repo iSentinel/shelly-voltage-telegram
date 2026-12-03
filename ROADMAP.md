@@ -1,3 +1,15 @@
+## 2026-12-03 — release-line pending status refresh candidate
+
+- Production 0.5.27-hw: natural recovery observed after owner reconciliation;
+  all phases online, no open outages or pending sends, no restart.
+- Port two main-based QA fixes from 609ef9b/7d8f06f onto exact
+  v0.5.28-hw source (59588e3), preserving the writer fence and version files.
+- Confirmed-photo refresh under exact-bound pending intent, recovery
+  refresh and independent read-only delivery diagnostics.
+- NEXT: release-line CI and isolated source/archive/image qualification;
+  new version, signing, release publication and deployment require
+  separate admission. Existing tag is unchanged.
+
 ## 2026-11-26 — rollback-compatible 0.5.28-hw release scope
 
 - Integrate PRs #446–449 at b2aad78f8a2ce774168744d962619939d5a7685b

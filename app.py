@@ -2783,6 +2783,7 @@ class Monitor:
         self.last_sent_voltage: float | None = None
         self.last_sent_connectivity: str | None = None
         self.last_telegram = 0.0
+        self.last_status_success: float | None = None
         self.last_failure_log = 0.0
         self.alert_level = "normal"
         self.low_voltage_active = False
@@ -3497,16 +3498,21 @@ class Monitor:
             return self._update_graphic_status_locked(text)
 
     def _update_graphic_status_locked(self, text: str) -> bool:
-        """Edit only a known post; never race an uncertain publish."""
+        """Refresh a verified photo without resolving an uncertain send."""
 
         if self.legacy_confirmation_pending():
             return False
-        if (
-            self.storage.get_meta("telegram_graphic_publish_pending")
-            is not None
-        ):
-            return False
-        if not self.storage.get_meta(self.status_message_key()):
+        stored = self.storage.get_meta(self.status_message_key())
+        pending = self.storage.get_meta("telegram_graphic_publish_pending")
+        if pending is not None:
+            target = self.telegram.status_chat_id
+            if (
+                not self.valid_legacy_status_target(stored, target)
+                or pending != f"{target}:{stored}"
+                or self.status_media_kind() != "photo"
+            ):
+                return False
+        if not stored:
             return self._publish_graphic_status_locked(text, notify=False)
         with tempfile.TemporaryDirectory(prefix="shelly-status-") as folder:
             image, caption = self.graphic_status_media(text, folder)
@@ -3643,11 +3649,16 @@ class Monitor:
         ):
             return
         latest_id = self.storage.get_meta(key)
-        if latest_id:
+        if (
+            latest_id
+            and self.storage.get_meta("telegram_graphic_publish_pending")
+            is None
+        ):
             self.ensure_status_pinned(int(latest_id))
         self.last_sent_voltage = voltage
         self.last_sent_connectivity = connectivity
         self.last_telegram = time.monotonic()
+        self.last_status_success = self.last_telegram
 
     def ensure_status_pinned(self, message_id: int) -> None:
         """Pin a channel status once; failures are non-fatal."""
@@ -3772,6 +3783,14 @@ class Monitor:
         self.storage.set_meta(
             RECOVERY_ROTATION_PENDING_KEY, str(self.last_recovery_at)
         )
+        if self.storage.get_meta(
+            "telegram_graphic_publish_pending"
+        ) is not None and self.update_graphic_status(
+            multiphase_status_text(self)
+        ):
+            # Keep both intents unresolved; only the existing photo changed.
+            self.finish_voltage_status_update()
+            return
         self.last_telegram = 0.0
         self.last_sent_connectivity = None
 
@@ -4122,6 +4141,7 @@ class Monitor:
         self.last_sent_voltage = snap["voltage"]
         self.last_sent_connectivity = str(snap["connectivity"])
         self.last_telegram = time.monotonic()
+        self.last_status_success = self.last_telegram
 
     def edit_voltage_status(self, old_id: str) -> bool | None:
         """Return success, failure, or None if the message needs replacing."""
@@ -6922,6 +6942,60 @@ def telegram_poll_success_age(monitor: Monitor) -> float | None:
     return None if last is None else max(0.0, time.monotonic() - last)
 
 
+def status_delivery_snapshot(monitor: Monitor) -> dict[str, object]:
+    """Read pending flags without opening a writable database connection."""
+
+    enabled = bool(monitor.telegram.enabled)
+    last = getattr(monitor, "last_status_success", None)
+    age = None if last is None else max(0.0, time.monotonic() - last)
+    result = {
+        "enabled": enabled,
+        "graphic_pending": None,
+        "text_pending": None,
+        "reconciliation_required": None,
+        "last_success_age_seconds": age,
+    }
+    if not enabled:
+        return result
+    try:
+        uri = monitor.storage.path.resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True, timeout=0.2)) as db:
+            rows = dict(
+                db.execute(
+                    "SELECT key,value FROM meta WHERE key IN (?,?)",
+                    (
+                        "telegram_graphic_publish_pending",
+                        "telegram_legacy_text_confirm_pending",
+                    ),
+                )
+            )
+    except (sqlite3.Error, OSError, ValueError):
+        return result
+    graphic = "telegram_graphic_publish_pending" in rows
+    text = "telegram_legacy_text_confirm_pending" in rows
+    result.update(
+        graphic_pending=graphic,
+        text_pending=text,
+        reconciliation_required=graphic or text,
+    )
+    return result
+
+
+def status_delivery_metrics(monitor: Monitor) -> list[str]:
+    """Expose unknown state as NaN; never export chat or message IDs."""
+
+    state = status_delivery_snapshot(monitor)
+    lines = []
+    for key in ("graphic_pending", "text_pending", "reconciliation_required"):
+        value = state[key]
+        metric = "NaN" if value is None else str(int(value))
+        lines.append(f"shelly_telegram_status_{key} {metric}")
+    age = state["last_success_age_seconds"]
+    value = "NaN" if age is None else f"{age:.3f}"
+    lines.append(f"shelly_telegram_status_success_age_seconds {value}")
+    return lines
+
+
 def metrics_text(monitor: Monitor) -> str:
     """Render legacy-compatible and three-phase Prometheus metrics."""
     snap = phase_service_snapshot(monitor, "L1")
@@ -6945,6 +7019,7 @@ def metrics_text(monitor: Monitor) -> str:
         "shelly_telegram_consecutive_failures "
         f"{monitor.telegram_consecutive_failures}",
         f"shelly_telegram_poll_success_age_seconds {poll_age_metric}",
+        *status_delivery_metrics(monitor),
         f"shelly_maintenance_active {maintenance}",
         f"shelly_monitor_loop_age_seconds {loop_age:.3f}",
     ]
@@ -7002,6 +7077,7 @@ def service_snapshot(monitor: Monitor) -> dict[str, object]:
             monitor
         ),
     }
+    payload["telegram_status_delivery"] = status_delivery_snapshot(monitor)
     payload["maintenance"] = monitor.maintenance_active()
     return payload
 
