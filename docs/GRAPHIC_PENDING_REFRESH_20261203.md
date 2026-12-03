@@ -18,3 +18,22 @@ The ordinary periodic update avoids pinning while that marker exists.
 This does not prove an ambiguous upload never reached Telegram.
 Reconciliation still requires independent evidence and owner review.
 The code is source-only QA; no production deployment is authorized.
+
+## Delivery observability
+
+The local health JSON includes telegram_status_delivery, independent
+of the command polling watchdog. It reports graphic/text pending flags,
+reconciliation required and monotonic age of the last acknowledged
+normal status update in this process. A retry cadence reset does not
+erase the success age. A bounded read-only SQLite connection does not
+create the database; unreadable metadata produces unknown (null/NaN),
+not a falsely clear marker. Prometheus exports the matching flags and
+age without channel IDs, message IDs or marker values.
+
+This does not change Docker liveness or meter readiness, and does not
+prove subscriber-visible delivery. Monitoring can alert separately on
+reconciliation_required=1 or an excessive status-success age.
+
+The QA branch is based on main, not the separately signed production
+source. Integrate and test against the signed release lineage before
+deployment; never replace its writer-fence implementation.
