@@ -1,0 +1,107 @@
+name: QA Native ARM64 Database Cycle
+on:
+  push:
+    branches: [qa/release-029-native-arm64-db-cycle]
+permissions:
+  contents: read
+jobs:
+  native-db-cycle:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    env:
+      OLD_INDEX: sha256:03e83600d633301c59bbe2fa247d7982d95133ad4ca96907828688711c3de249
+      OLD_CHILD: sha256:a2c80b783a7affae8aaca15de37252eec602d5bd8ecd37db0a59f5caa6fed78d
+      OLD_CONFIG: sha256:c737a7c6c0cde8908051561052fabf789812aecd6ceb8ef9cf3ba0d77df60fb7
+      OLD_REVISION: 59588e38b9a7ae59f14ac056451fe3c20f8a69d2
+      NEW_INDEX: sha256:aadedeb06e6b363ffa816ee6de00f62fe50110bccb500d2d24396efd239427ab
+      NEW_CHILD: sha256:5d92b65834b15a1c40a6f272c756057af45b16923f5d23dd3cd51acad3fb6855
+      NEW_CONFIG: sha256:391c3102f2d26b6a2d736262d3621a0eb5ae63597779b89cf929ecf660dc5769
+      NEW_REVISION: 40b86d98664de3b8b84864d343c1771dfd0e74cd
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6
+      - name: Verify both exact signed ARM64 images
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          for entry in "0.5.28-hw $OLD_INDEX $OLD_CHILD $OLD_CONFIG $OLD_REVISION" "0.5.29-hw $NEW_INDEX $NEW_CHILD $NEW_CONFIG $NEW_REVISION"; do
+            read -r version index child config revision <<< "$entry"
+            image="ghcr.io/isentinel/shelly-voltage-telegram@$index"
+            cosign verify --certificate-identity "https://github.com/iSentinel/shelly-voltage-telegram/.github/workflows/image.yml@refs/tags/v$version" --certificate-oidc-issuer "https://token.actions.githubusercontent.com" "$image" > "$RUNNER_TEMP/verified-$version.json"
+            python3 scripts/verify-published-image.py --digest "$index" --commit "$revision"
+            docker manifest inspect "$image" | python3 -c 'import json,sys; m=json.load(sys.stdin); matches=[x["digest"] for x in m["manifests"] if x.get("platform",{}).get("architecture")=="arm64" and x["platform"].get("os")=="linux"]; assert matches==[sys.argv[1]],matches' "$child"
+            docker pull --platform linux/arm64 "$image"
+            test "$(docker image inspect "$image" --format '{{.Id}}')" = "$config"
+            test "$(docker image inspect "$image" --format '{{.Architecture}}')" = arm64
+            test "$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$revision"
+            echo "SIGNED_ARM64_IDENTITY_PASS=$version"
+          done
+      - name: Cycle exact images on synthetic history only
+        shell: bash
+        run: |
+          set -euo pipefail
+          qa=$(mktemp -d "$RUNNER_TEMP/svt-arm64-db-cycle.XXXXXXXX")
+          trap 'sudo rm -rf -- "$qa"' EXIT
+          mkdir "$qa/data"
+          sudo chown 10001:10001 "$qa/data"
+          sudo chmod 700 "$qa/data"
+          cat > "$qa/cycle.py" <<'PY'
+          import os,platform,sys
+          from pathlib import Path
+          from contextlib import closing
+          import app
+          from writer_fence import writer_lease,WriterFenceError
+          mode=sys.argv[1]
+          assert platform.machine()=="aarch64"
+          assert (os.getuid(),os.getgid())==(10001,10001)
+          assert app.VERSION=={"seed":"0.5.28-hw","forward":"0.5.29-hw","revert":"0.5.28-hw"}[mode]
+          path=Path("/data/history.sqlite3")
+          s=app.Storage(path,"Europe/Kyiv")
+          phases=("L1","L2","L3")
+          with writer_lease(path):
+              s.initialize()
+              try:
+                  with writer_lease(path):
+                      raise AssertionError("second owner admitted")
+              except WriterFenceError:
+                  pass
+              if mode=="seed":
+                  for i,p in enumerate(phases):
+                      s.add(1000,230+i,50,p)
+                      assert s.begin_outage(1010,p)
+                  s.set_meta("telegram_status_message_id","101")
+                  s.set_meta("telegram_status_media_identity","photo:-100123:101")
+                  s.set_meta("telegram_graphic_publish_pending","-100123:101")
+              elif mode=="forward":
+                  for i,p in enumerate(phases):
+                      assert s.open_outage_started(p)==1010
+                      assert s.end_outage(1030,p)==20
+                      s.add(1031,231+i,50,p)
+              else:
+                  for i,p in enumerate(phases):
+                      assert s.latest(p)==(1031.0,231.0+i,50.0)
+                      assert s.open_outage_started(p) is None
+                      s.add(1040,232+i,50,p)
+              assert s.get_meta("telegram_status_message_id")=="101"
+              assert s.get_meta("telegram_status_media_identity")=="photo:-100123:101"
+              assert s.get_meta("telegram_graphic_publish_pending")=="-100123:101"
+              with closing(s.connect()) as db:
+                  assert db.execute("PRAGMA integrity_check").fetchone()==("ok",)
+                  rows=db.execute("SELECT ts,voltage,frequency,phase FROM measurements ORDER BY ts,phase").fetchall()
+                  count={"seed":3,"forward":6,"revert":9}[mode]
+                  expected=[(float(ts),float(v+i),50.0,p) for ts,v in [(1000,230),(1031,231),(1040,232)][:count//3] for i,p in enumerate(phases)]
+                  assert rows==expected
+                  outages=db.execute("SELECT started_at,ended_at,phase FROM outages ORDER BY phase").fetchall()
+                  assert outages==[(1010.0,None if mode=="seed" else 1030.0,p) for p in phases]
+          print("ARM64_DB_STAGE_PASS",mode,app.VERSION,"rows="+str(count),flush=True)
+          PY
+          for mode in seed forward revert; do
+            index="$OLD_INDEX"
+            if test "$mode" = forward; then index="$NEW_INDEX"; fi
+            image="ghcr.io/isentinel/shelly-voltage-telegram@$index"
+            docker run --rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 --memory 256m --cpus 1 --mount "type=bind,src=$qa/data,dst=/data" --tmpfs /tmp:rw,nosuid,nodev,noexec,mode=1777 --entrypoint python -i "$image" - "$mode" < "$qa/cycle.py"
+          done
+          echo 'ARM64_SIGNED_IMAGE_DATABASE_CYCLE=PASS'
