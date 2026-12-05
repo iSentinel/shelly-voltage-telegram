@@ -5,8 +5,12 @@
   gate and real WAL/PHOTO SIGKILL rescue passed.
 - 224 focused source test executions passed across two QA runs.
 - Evidence: docs/QA_029_WAL_RECOVERY_20261205.md.
-- NEXT: isolated full-stack signed atomic source/image transition.
-  ARM64 runtime and production authorization remain open.
+- Exact signed rollback admission: 0.5.27/0.5.28/0.5.29 signatures
+  PASS; both older targets rejected by unchanged monitor-input guard
+  because app.py differs. Production NO-GO.
+- NEXT: review a qualified recovery design for changed monitor code
+  and isolated full-stack signed atomic source/image transition.
+  Offline QA network, ARM64 runtime and production approval remain open.
 
 ## 2026-12-03 — 0.5.29-hw versioned QA candidate
 

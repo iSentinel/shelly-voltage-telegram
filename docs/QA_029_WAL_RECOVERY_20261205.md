@@ -27,3 +27,32 @@ These results do not establish an end-to-end signed atomic source/image
 cutover, actual systemd upgrade, ARM64 runtime or production readiness.
 A disposable full-stack topology and exact-pair preflight are still
 required. No real Telegram requests or production writes.
+
+## Exact signed rollback admission (10:18 checkpoint)
+
+Job job_01M92MN3NV00VC5J4Y69S4PM6N independently downloaded and
+verified the original source bundle and OCI pair for all three releases:
+0.5.27-hw (33e30c271a4e7e311ca8c01247b6fb82ff39197c),
+0.5.28-hw (59588e38b9a7ae59f14ac056451fe3c20f8a69d2),
+0.5.29-hw (40b86d98664de3b8b84864d343c1771dfd0e74cd).
+All source/OCI signatures and both-platform attestations passed.
+The actual v0.5.29-hw archived_monitor_inputs and
+validate_rollback_target functions were invoked against a disposable
+archive anchor. Both older releases differed only in app.py among
+the monitored inputs. Both rollback targets were correctly refused:
+"signed monitor sources or build inputs differ".
+
+Old source archive SHA256:
+- 0.5.27-hw: d55ea710cc4d619b5ec603707cc757ea95a56d15a7cbe8d43b6821abae73f6bc
+- 0.5.28-hw: 5776c9e06bb18d32968b6b4a083904c28b802f75fc327c9b95b5edfd6ff68ba0
+
+Production NO-GO: the previous database cycle is not evidence of
+an admitted signed rollback. Keep the monitor-input guard intact.
+A separately reviewed, exact-pair recovery design for changed monitor
+code and isolated interruption tests are required before promotion.
+Do not substitute a manual image change or old database restore.
+The offline LXC114 also lacks GHCR DNS/default route and ARM64
+execution support. The stock cutover stages with docker pull and
+online signature verification; the local archive smoke route is not
+equivalent. No network settings, production paths, release tags or
+services were modified.
