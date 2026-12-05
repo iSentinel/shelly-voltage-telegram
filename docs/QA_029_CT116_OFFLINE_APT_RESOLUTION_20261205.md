@@ -48,3 +48,21 @@ Next: capture the actual guest package baseline under a separately
 admitted operation, resolve and hash an exact offline dependency
 bundle from signed indexes, qualify Cosign and Python requirements,
 then review transfer/install/startup scope. CT116 remains stopped.
+
+## Payload verification
+
+Gateway job job_01M9375G4H00NBA4PT7261333E succeeded.
+A new isolated signed-index resolution returned the same 30 install
+or upgrade candidates, with zero removals. apt-get --download-only
+retrieved all 30 .deb payloads, 83239904 bytes. Each package metadata,
+architecture, version, byte length and SHA256 matched its authenticated
+APT index record. Exact canonical manifest:
+QA_029_CT116_APT_PAYLOAD_MANIFEST.json, SHA256
+b83abcb8b65c9533368c8b51f80088eff74e90eed9960044339e139fee2cfba2.
+
+The host dpkg status hash and stopped CT116 configuration remained
+unchanged. Temporary package payloads and indexes were deleted.
+The manifest records observed verified versions, not an install
+authorization or guaranteed future mirror availability. Reacquire
+and verify before installation. Guest baseline capture, security
+review, Cosign and remaining Python dependencies are still open.

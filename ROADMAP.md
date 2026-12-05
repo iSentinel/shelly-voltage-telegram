@@ -15,7 +15,7 @@
 - NEXT: CT116 Offline Boot Plan V1 (docs/QA_029_CT116_OFFLINE_BOOT_PLAN_V1.md), V1 boot passed, smoke stopped on a false sysfs interface assertion; normal shutdown and configuration verified.
 - NEXT: CT116 Offline Boot Plan V2 (docs/QA_029_CT116_OFFLINE_BOOT_PLAN_V2.md), corrected read-only iproute2 inventory: authorized and PASS. CT116 stopped, exact configuration unchanged. Evidence: docs/QA_029_CT116_OFFLINE_BOOT_RESULT_20261205.md.
 - NEXT: isolated network admission design; read-only inventory documented in docs/QA_029_CT116_NETWORK_ADMISSION_REVIEW.md. No NIC or firewall changes performed.
-- Offline APT resolution against verified template status: PASS (24 new, 6 upgrades, 0 removals), docs/QA_029_CT116_OFFLINE_APT_RESOLUTION_20261205.md. Exact guest baseline, payload bundle, Cosign and application dependency admission remain open.
+- Offline APT resolution against verified template status: PASS (24 new, 6 upgrades, 0 removals), docs/QA_029_CT116_OFFLINE_APT_RESOLUTION_20261205.md. 30/30 downloaded .deb payloads verified against signed indexes; exact hash manifest in docs/QA_029_CT116_APT_PAYLOAD_MANIFEST.json. Payloads discarded; actual guest baseline, Cosign and application dependency admission remain open.
 - Native ARM64 published-image smoke PASS (run 47508574249): genuine signed OCI index, exact ARM64 child/config, isolated SQLite/fence/graphic pending edit; no release or production action.
 - Native ARM64 signed-image database compatibility cycle PASS (run 47515532435): 3 -> 6 -> 9 synthetic rows, three outage records, exact PHOTO/pending identity, integrity and writer exclusion. Isolated storage fixture only, not authorized rollback.
 - NEXT: review a qualified recovery design for changed monitor code
