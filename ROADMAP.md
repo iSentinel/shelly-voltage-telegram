@@ -9,6 +9,7 @@
   PASS; both older targets rejected by unchanged monitor-input guard
   because app.py differs. Production NO-GO.
 - Recovery phase decision and qualification plan: docs/QA_029_RECOVERY_DECISION_20261205.md.
+- Full-stack topology inventory: docs/QA_029_FULL_STACK_TOPOLOGY_20261205.md. Existing QA guests are occupied or offline; separate disposable environment admission required.
 - NEXT: review a qualified recovery design for changed monitor code
   and isolated full-stack signed atomic source/image transition.
   Offline QA network, ARM64 runtime and production approval remain open.
