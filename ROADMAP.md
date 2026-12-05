@@ -8,6 +8,7 @@
 - Exact signed rollback admission: 0.5.27/0.5.28/0.5.29 signatures
   PASS; both older targets rejected by unchanged monitor-input guard
   because app.py differs. Production NO-GO.
+- Recovery phase decision and qualification plan: docs/QA_029_RECOVERY_DECISION_20261205.md.
 - NEXT: review a qualified recovery design for changed monitor code
   and isolated full-stack signed atomic source/image transition.
   Offline QA network, ARM64 runtime and production approval remain open.
