@@ -10,6 +10,7 @@
   because app.py differs. Production NO-GO.
 - Recovery phase decision and qualification plan: docs/QA_029_RECOVERY_DECISION_20261205.md.
 - Full-stack topology inventory: docs/QA_029_FULL_STACK_TOPOLOGY_20261205.md. Existing QA guests are occupied or offline; separate disposable environment admission required.
+- CT116 Base Creation Plan V1: docs/QA_029_CT116_BASE_PLAN_V1.md; proposed stopped, offline unprivileged LXC, awaiting exact owner approval. No allocation performed.
 - Native ARM64 published-image smoke PASS (run 47508574249): genuine signed OCI index, exact ARM64 child/config, isolated SQLite/fence/graphic pending edit; no release or production action.
 - NEXT: review a qualified recovery design for changed monitor code
   and isolated full-stack signed atomic source/image transition.
