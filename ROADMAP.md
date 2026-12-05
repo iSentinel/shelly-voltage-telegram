@@ -13,7 +13,8 @@
 - CT116 Base Creation Plan V1: docs/QA_029_CT116_BASE_PLAN_V1.md; V1 authorized and attempted once; extraction failed due to inherited umask 077. Volume automatically removed; two empty directories remain.
 - CT116 Base Creation Plan V2: docs/QA_029_CT116_BASE_PLAN_V2.md; scoped empty-directory cleanup and one retry with umask 022: authorized and PASS. CT116 exists, stopped and offline. Evidence: docs/QA_029_CT116_BASE_RESULT_20261205.md.
 - NEXT: CT116 Offline Boot Plan V1 (docs/QA_029_CT116_OFFLINE_BOOT_PLAN_V1.md), V1 boot passed, smoke stopped on a false sysfs interface assertion; normal shutdown and configuration verified.
-- NEXT: CT116 Offline Boot Plan V2 (docs/QA_029_CT116_OFFLINE_BOOT_PLAN_V2.md), corrected read-only iproute2 inventory, pending separate approval.
+- NEXT: CT116 Offline Boot Plan V2 (docs/QA_029_CT116_OFFLINE_BOOT_PLAN_V2.md), corrected read-only iproute2 inventory: authorized and PASS. CT116 stopped, exact configuration unchanged. Evidence: docs/QA_029_CT116_OFFLINE_BOOT_RESULT_20261205.md.
+- NEXT: isolated network admission design; read-only inventory documented in docs/QA_029_CT116_NETWORK_ADMISSION_REVIEW.md. No NIC or firewall changes performed.
 - Native ARM64 published-image smoke PASS (run 47508574249): genuine signed OCI index, exact ARM64 child/config, isolated SQLite/fence/graphic pending edit; no release or production action.
 - Native ARM64 signed-image database compatibility cycle PASS (run 47515532435): 3 -> 6 -> 9 synthetic rows, three outage records, exact PHOTO/pending identity, integrity and writer exclusion. Isolated storage fixture only, not authorized rollback.
 - NEXT: review a qualified recovery design for changed monitor code
