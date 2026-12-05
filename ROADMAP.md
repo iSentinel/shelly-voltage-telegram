@@ -1,3 +1,13 @@
+## 2026-12-05 — post-release isolated acceptance checkpoint
+
+- v0.5.29-hw published and independently verified; signed tag unchanged.
+- AMD64 offline runtime, database forward/revert, supervisor pending
+  gate and real WAL/PHOTO SIGKILL rescue passed.
+- 224 focused source test executions passed across two QA runs.
+- Evidence: docs/QA_029_WAL_RECOVERY_20261205.md.
+- NEXT: isolated full-stack signed atomic source/image transition.
+  ARM64 runtime and production authorization remain open.
+
 ## 2026-12-03 — 0.5.29-hw versioned QA candidate
 
 - Exact release-line port b1eaada: CI 47090911596 4/4 PASS, including
