@@ -53,3 +53,15 @@ measurement makes a prior rescue stale; no old snapshot is installed.
 This is **not** a successful real Docker handoff, Telegram API test,
 hypervisor reboot or power-loss durability test. The synthetic QA
 scripts cannot authorize a live cutover and do not contact Shelly.
+
+## Supervised layout evidence
+
+The QA-only audit now supports an explicit --supervised profile.
+It requires the existing data and read-only mounts plus the exact
+writable bind /var/lib/shelly-voltage-fence -> /run/svt-fence.
+The original legacy profile remains unchanged. A missing, duplicate,
+wrong-source or read-only fence is rejected. Code bind mounts remain
+forbidden. The forward repair report does not authenticate mount
+ownership, an installed writer or the pending transaction. It never
+authorizes deployment or rollback. A forward repair remains a new,
+reviewed and signed candidate, not a substitute for rollback acceptance.

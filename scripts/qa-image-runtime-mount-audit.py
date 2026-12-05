@@ -14,6 +14,7 @@ MANDATORY = {
     "/run/yasno": ("/var/lib/shelly-yasno-reader", False),
     "/var/backups/shelly-voltage": ("/var/backups/shelly-voltage", False),
 }
+SUPERVISOR_FENCE = {"/run/svt-fence": ("/var/lib/shelly-voltage-fence", True)}
 SECRETS = {
     "shelly_password",
     "shelly_l2_password",
@@ -32,6 +33,7 @@ def arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qa-only", action="store_true", required=True)
     parser.add_argument("--mounts-json", type=Path, required=True)
+    parser.add_argument("--supervised", action="store_true")
     parser.add_argument("--jsonl", action="store_true")
     return parser.parse_args()
 
@@ -62,10 +64,12 @@ def read_mounts(path: Path) -> list:
     return data
 
 
-def allowed_mount(destination: str) -> tuple[str, bool]:
+def allowed_mount(destination: str, supervised: bool = False) -> tuple[str, bool]:
     """Accept only known data, read-only YASNO, backup and secret paths."""
     if destination in MANDATORY:
         return MANDATORY[destination]
+    if supervised and destination in SUPERVISOR_FENCE:
+        return SUPERVISOR_FENCE[destination]
     prefix = "/run/secrets/"
     if destination.startswith(prefix):
         secret = destination[len(prefix) :]
@@ -74,7 +78,7 @@ def allowed_mount(destination: str) -> tuple[str, bool]:
     raise MountBlocked("MOUNT_DESTINATION_NOT_ALLOWLISTED")
 
 
-def check_mounts(mounts: list) -> dict:
+def check_mounts(mounts: list, *, supervised: bool = False) -> dict:
     """Reject source substitution, duplicate targets and writable code."""
     destinations: set[str] = set()
     for mount in mounts:
@@ -84,20 +88,22 @@ def check_mounts(mounts: list) -> dict:
         if not isinstance(destination, str) or destination in destinations:
             raise MountBlocked("MOUNT_DESTINATION_DUPLICATE_OR_INVALID")
         destinations.add(destination)
-        source, writable = allowed_mount(destination)
+        source, writable = allowed_mount(destination, supervised)
         if (
             mount.get("Type") != "bind"
             or mount.get("Source") != source
             or mount.get("RW") is not writable
         ):
             raise MountBlocked("MOUNT_SOURCE_OR_MODE_MISMATCH")
-    if not MANDATORY.keys() <= destinations:
+    required = MANDATORY.keys() | (SUPERVISOR_FENCE.keys() if supervised else set())
+    if not required <= destinations:
         raise MountBlocked("MOUNT_REQUIRED_DATA_SOURCE_MISSING")
     return {
         "status": "PASS_RUNTIME_MOUNT_LAYOUT_EVIDENCE_ONLY",
         "code_bind_mounts_absent": True,
         "data_write_mount_present": True,
-        "secret_mount_count": len(destinations) - len(MANDATORY),
+        "secret_mount_count": len(destinations) - len(required),
+        "supervisor_fence_layout_verified": supervised,
         "mount_source_path_trust_verified": False,
         "old_oci_signature_verified": False,
         "rollback_authorized": False,
@@ -112,14 +118,12 @@ def main() -> int:
     try:
         if not args.qa_only:
             raise MountBlocked("MOUNT_QA_ONLY_REQUIRED")
-        report = check_mounts(read_mounts(args.mounts_json))
+        report = check_mounts(read_mounts(args.mounts_json), supervised=args.supervised)
     except (MountBlocked, TypeError) as exc:
         report = {
             "status": "BLOCKED",
             "reason": (
-                str(exc)
-                if isinstance(exc, MountBlocked)
-                else "MOUNT_INVENTORY_INVALID"
+                str(exc) if isinstance(exc, MountBlocked) else "MOUNT_INVENTORY_INVALID"
             ),
             "rollback_authorized": False,
             "release_authorized": False,

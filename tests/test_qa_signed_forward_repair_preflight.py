@@ -53,6 +53,27 @@ def signed_result(pair: argparse.Namespace) -> dict:
 class ForwardRepairTests(unittest.TestCase):
     """Require forward version and exact signed pair even in synthetic QA."""
 
+    def test_supervisor_requires_explicit_fence_evidence(self) -> None:
+        """A generic mount success is insufficient for the supervisor."""
+        with (
+            patch.object(QA.SIGNED, "verify", side_effect=signed_result),
+            patch.object(QA.MOUNTS, "read_mounts", return_value=[]),
+            patch.object(QA.MOUNTS, "check_mounts") as check,
+        ):
+            check.return_value = {
+                "status": "PASS_RUNTIME_MOUNT_LAYOUT_EVIDENCE_ONLY",
+            }
+            with self.assertRaisesRegex(
+                QA.RepairBlocked, "REPAIR_SUPERVISOR_FENCE_LAYOUT_INCOMPLETE"
+            ):
+                QA.evaluate(inputs(supervised=True))
+            check.assert_called_with([], supervised=True)
+            check.return_value["supervisor_fence_layout_verified"] = True
+            result = QA.evaluate(inputs(supervised=True))
+            self.assertTrue(result["supervisor_fence_layout_verified"])
+            self.assertFalse(result["release_authorized"])
+            self.assertFalse(result["rollback_authorized"])
+
     def test_forward_version_is_mandatory(self) -> None:
         """Older, same and mutable versions never trigger a repair."""
         for version in ("0.5.25-hw", "0.5.24-hw", "latest", "0.5.26-rc1"):
@@ -64,31 +85,23 @@ class ForwardRepairTests(unittest.TestCase):
 
     def test_qa_flag_is_mandatory(self) -> None:
         """A production request cannot use this diagnostic."""
-        with self.assertRaisesRegex(
-            QA.RepairBlocked, "REPAIR_QA_ONLY_REQUIRED"
-        ):
+        with self.assertRaisesRegex(QA.RepairBlocked, "REPAIR_QA_ONLY_REQUIRED"):
             QA.evaluate(inputs(qa_only=False))
 
     def test_bad_current_digest_denied(self) -> None:
         """Baseline must be an immutable image digest, not a tag."""
-        with self.assertRaisesRegex(
-            QA.RepairBlocked, "REPAIR_CURRENT_DIGEST_INVALID"
-        ):
+        with self.assertRaisesRegex(QA.RepairBlocked, "REPAIR_CURRENT_DIGEST_INVALID"):
             QA.evaluate(inputs(current_digest="latest"))
 
     def test_reused_oci_digest_denied(self) -> None:
         """A no-op image cannot be mislabelled as a repair."""
-        with self.assertRaisesRegex(
-            QA.RepairBlocked, "REPAIR_NEW_IMAGE_REQUIRED"
-        ):
+        with self.assertRaisesRegex(QA.RepairBlocked, "REPAIR_NEW_IMAGE_REQUIRED"):
             QA.evaluate(inputs(candidate_digest="sha256:" + "a" * 64))
 
     def test_missing_signed_source_fails_closed(self) -> None:
         """No old image or unsigned source fallback is acceptable."""
         with (
-            patch.object(
-                QA.SIGNED, "verify", side_effect=ValueError("missing")
-            ),
+            patch.object(QA.SIGNED, "verify", side_effect=ValueError("missing")),
             patch.object(QA.MOUNTS, "read_mounts") as read,
         ):
             with self.assertRaisesRegex(
@@ -161,15 +174,11 @@ class ForwardRepairTests(unittest.TestCase):
             patch.object(
                 QA.MOUNTS,
                 "check_mounts",
-                return_value={
-                    "status": "PASS_RUNTIME_MOUNT_LAYOUT_EVIDENCE_ONLY"
-                },
+                return_value={"status": "PASS_RUNTIME_MOUNT_LAYOUT_EVIDENCE_ONLY"},
             ),
         ):
             report = QA.evaluate(inputs())
-        self.assertEqual(
-            report["status"], "PASS_SIGNED_FORWARD_REPAIR_EVIDENCE_ONLY"
-        )
+        self.assertEqual(report["status"], "PASS_SIGNED_FORWARD_REPAIR_EVIDENCE_ONLY")
         for key in (
             "newest_wal_photo_pending_verified",
             "sole_writer_cutover_verified",
@@ -184,9 +193,7 @@ class ForwardRepairTests(unittest.TestCase):
         """Real missing source bundles cannot pass via synthetic metadata."""
         with (
             tempfile.TemporaryDirectory() as temp,
-            self.assertRaisesRegex(
-                QA.RepairBlocked, "REPAIR_SIGNED_PAIR_UNVERIFIED"
-            ),
+            self.assertRaisesRegex(QA.RepairBlocked, "REPAIR_SIGNED_PAIR_UNVERIFIED"),
         ):
             QA.evaluate(
                 inputs(

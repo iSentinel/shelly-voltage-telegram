@@ -46,13 +46,38 @@ class MountAuditTests(unittest.TestCase):
     def test_known_layout_is_evidence_only(self) -> None:
         """A layout match never authorizes signing or rollback."""
         result = MOUNT.check_mounts(fixture())
-        self.assertEqual(
-            result["status"], "PASS_RUNTIME_MOUNT_LAYOUT_EVIDENCE_ONLY"
-        )
+        self.assertEqual(result["status"], "PASS_RUNTIME_MOUNT_LAYOUT_EVIDENCE_ONLY")
         self.assertFalse(result["old_oci_signature_verified"])
         self.assertFalse(result["mount_source_path_trust_verified"])
         self.assertFalse(result["rollback_authorized"])
         self.assertFalse(result["release_authorized"])
+
+    def test_supervised_layout_requires_exact_fence(self) -> None:
+        """An explicit supervisor profile requires exactly its own fence."""
+        mounts = fixture()
+        fence = {
+            "Type": "bind",
+            "Source": "/var/lib/shelly-voltage-fence",
+            "Destination": "/run/svt-fence",
+            "RW": True,
+        }
+        with self.assertRaises(MOUNT.MountBlocked):
+            MOUNT.check_mounts(mounts, supervised=True)
+        with self.assertRaises(MOUNT.MountBlocked):
+            MOUNT.check_mounts(mounts + [fence])
+        result = MOUNT.check_mounts(mounts + [fence], supervised=True)
+        self.assertTrue(result["supervisor_fence_layout_verified"])
+        self.assertEqual(result["secret_mount_count"], 1)
+        self.assertFalse(result["release_authorized"])
+        for changes in (
+            {"Source": "/tmp/fence"},
+            {"RW": False},
+            {"Type": "volume"},
+        ):
+            with self.subTest(changes=changes), self.assertRaises(MOUNT.MountBlocked):
+                MOUNT.check_mounts(mounts + [fence | changes], supervised=True)
+        with self.assertRaises(MOUNT.MountBlocked):
+            MOUNT.check_mounts(mounts + [fence, fence], supervised=True)
 
     def test_application_code_bind_is_denied(self) -> None:
         """Never let a host directory override self-contained code."""

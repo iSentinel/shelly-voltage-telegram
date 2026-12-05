@@ -56,3 +56,12 @@ execution support. The stock cutover stages with docker pull and
 online signature verification; the local archive smoke route is not
 equivalent. No network settings, production paths, release tags or
 services were modified.
+
+## Supervised forward preflight
+
+The previous mount audit did not model the supervised fence mount.
+An explicit QA-only supervisor profile now validates the exact fence
+bind and retains all original restrictions. Read-only production
+mount metadata and genuine signed 0.5.29 assets passed this advisory
+preflight. It does not establish an available repair from 0.5.29,
+an admitted rollback, or deployment approval. Production remains NO-GO.
