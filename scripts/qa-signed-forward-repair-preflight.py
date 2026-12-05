@@ -95,20 +95,10 @@ def verify_candidate(args: argparse.Namespace) -> None:
         raise RepairBlocked("REPAIR_SIGNED_PAIR_INCOMPLETE")
 
 
-def evaluate(args: argparse.Namespace) -> dict:
-    """Bind the authenticated candidate to a code-free runtime layout."""
-    if getattr(args, "qa_only", False) is not True:
-        raise RepairBlocked("REPAIR_QA_ONLY_REQUIRED")
-    if version_tuple(args.candidate_version) <= version_tuple(args.current_version):
-        raise RepairBlocked("REPAIR_FORWARD_VERSION_REQUIRED")
-    if re.fullmatch(r"sha256:[0-9a-f]{64}", args.current_digest) is None:
-        raise RepairBlocked("REPAIR_CURRENT_DIGEST_INVALID")
-    if args.current_digest == args.candidate_digest:
-        raise RepairBlocked("REPAIR_NEW_IMAGE_REQUIRED")
-    verify_candidate(args)
+def verify_layout(args: argparse.Namespace, supervised: bool) -> None:
+    """Check the selected mount profile without authorizing writes."""
     try:
         mounts = MOUNTS.read_mounts(args.mounts_json)
-        supervised = getattr(args, "supervised", False)
         layout = MOUNTS.check_mounts(mounts, supervised=supervised)
     except (OSError, ValueError, TypeError) as exc:
         raise RepairBlocked("REPAIR_RUNTIME_LAYOUT_UNVERIFIED") from exc
@@ -117,8 +107,28 @@ def evaluate(args: argparse.Namespace) -> dict:
         or layout.get("status") != "PASS_RUNTIME_MOUNT_LAYOUT_EVIDENCE_ONLY"
     ):
         raise RepairBlocked("REPAIR_RUNTIME_LAYOUT_INCOMPLETE")
-    if supervised and layout.get("supervisor_fence_layout_verified") is not True:
+    if (
+        supervised
+        and layout.get("supervisor_fence_layout_verified") is not True
+    ):
         raise RepairBlocked("REPAIR_SUPERVISOR_FENCE_LAYOUT_INCOMPLETE")
+
+
+def evaluate(args: argparse.Namespace) -> dict:
+    """Bind the authenticated candidate to a code-free runtime layout."""
+    if getattr(args, "qa_only", False) is not True:
+        raise RepairBlocked("REPAIR_QA_ONLY_REQUIRED")
+    if version_tuple(args.candidate_version) <= version_tuple(
+        args.current_version
+    ):
+        raise RepairBlocked("REPAIR_FORWARD_VERSION_REQUIRED")
+    if re.fullmatch(r"sha256:[0-9a-f]{64}", args.current_digest) is None:
+        raise RepairBlocked("REPAIR_CURRENT_DIGEST_INVALID")
+    if args.current_digest == args.candidate_digest:
+        raise RepairBlocked("REPAIR_NEW_IMAGE_REQUIRED")
+    verify_candidate(args)
+    supervised = getattr(args, "supervised", False)
+    verify_layout(args, supervised)
     return {
         "status": "PASS_SIGNED_FORWARD_REPAIR_EVIDENCE_ONLY",
         "candidate_version": args.candidate_version,

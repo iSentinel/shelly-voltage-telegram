@@ -46,7 +46,9 @@ class MountAuditTests(unittest.TestCase):
     def test_known_layout_is_evidence_only(self) -> None:
         """A layout match never authorizes signing or rollback."""
         result = MOUNT.check_mounts(fixture())
-        self.assertEqual(result["status"], "PASS_RUNTIME_MOUNT_LAYOUT_EVIDENCE_ONLY")
+        self.assertEqual(
+            result["status"], "PASS_RUNTIME_MOUNT_LAYOUT_EVIDENCE_ONLY"
+        )
         self.assertFalse(result["old_oci_signature_verified"])
         self.assertFalse(result["mount_source_path_trust_verified"])
         self.assertFalse(result["rollback_authorized"])
@@ -74,7 +76,10 @@ class MountAuditTests(unittest.TestCase):
             {"RW": False},
             {"Type": "volume"},
         ):
-            with self.subTest(changes=changes), self.assertRaises(MOUNT.MountBlocked):
+            with (
+                self.subTest(changes=changes),
+                self.assertRaises(MOUNT.MountBlocked),
+            ):
                 MOUNT.check_mounts(mounts + [fence | changes], supervised=True)
         with self.assertRaises(MOUNT.MountBlocked):
             MOUNT.check_mounts(mounts + [fence, fence], supervised=True)

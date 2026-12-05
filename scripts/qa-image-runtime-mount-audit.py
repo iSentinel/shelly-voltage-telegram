@@ -64,7 +64,9 @@ def read_mounts(path: Path) -> list:
     return data
 
 
-def allowed_mount(destination: str, supervised: bool = False) -> tuple[str, bool]:
+def allowed_mount(
+    destination: str, supervised: bool = False
+) -> tuple[str, bool]:
     """Accept only known data, read-only YASNO, backup and secret paths."""
     if destination in MANDATORY:
         return MANDATORY[destination]
@@ -95,7 +97,9 @@ def check_mounts(mounts: list, *, supervised: bool = False) -> dict:
             or mount.get("RW") is not writable
         ):
             raise MountBlocked("MOUNT_SOURCE_OR_MODE_MISMATCH")
-    required = MANDATORY.keys() | (SUPERVISOR_FENCE.keys() if supervised else set())
+    required = MANDATORY.keys() | (
+        SUPERVISOR_FENCE.keys() if supervised else set()
+    )
     if not required <= destinations:
         raise MountBlocked("MOUNT_REQUIRED_DATA_SOURCE_MISSING")
     return {
@@ -118,12 +122,16 @@ def main() -> int:
     try:
         if not args.qa_only:
             raise MountBlocked("MOUNT_QA_ONLY_REQUIRED")
-        report = check_mounts(read_mounts(args.mounts_json), supervised=args.supervised)
+        report = check_mounts(
+            read_mounts(args.mounts_json), supervised=args.supervised
+        )
     except (MountBlocked, TypeError) as exc:
         report = {
             "status": "BLOCKED",
             "reason": (
-                str(exc) if isinstance(exc, MountBlocked) else "MOUNT_INVENTORY_INVALID"
+                str(exc)
+                if isinstance(exc, MountBlocked)
+                else "MOUNT_INVENTORY_INVALID"
             ),
             "rollback_authorized": False,
             "release_authorized": False,
