@@ -1,0 +1,99 @@
+name: QA Native ARM64 0.5.29
+on:
+  push:
+    branches: [qa/release-029-native-arm64]
+permissions:
+  contents: read
+jobs:
+  native-runtime:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    env:
+      INDEX: sha256:aadedeb06e6b363ffa816ee6de00f62fe50110bccb500d2d24396efd239427ab
+      CHILD: sha256:5d92b65834b15a1c40a6f272c756057af45b16923f5d23dd3cd51acad3fb6855
+      CONFIG: sha256:391c3102f2d26b6a2d736262d3621a0eb5ae63597779b89cf929ecf660dc5769
+      REVISION: 40b86d98664de3b8b84864d343c1771dfd0e74cd
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6
+      - name: Verify signed index and native child
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          image="ghcr.io/isentinel/shelly-voltage-telegram@$INDEX"
+          cosign verify --certificate-identity 'https://github.com/iSentinel/shelly-voltage-telegram/.github/workflows/image.yml@refs/tags/v0.5.29-hw' --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' "$image" > "$RUNNER_TEMP/verified.json"
+          python3 scripts/verify-published-image.py --digest "$INDEX" --commit "$REVISION"
+          docker manifest inspect "$image" | python3 -c 'import json,os,sys; m=json.load(sys.stdin); matches=[x["digest"] for x in m["manifests"] if x.get("platform",{}).get("architecture")=="arm64" and x["platform"].get("os")=="linux"]; assert matches==[os.environ["CHILD"]],matches'
+          docker pull --platform linux/arm64 "$image"
+          test "$(docker image inspect "$image" --format '{{.Id}}')" = "$CONFIG"
+          test "$(docker image inspect "$image" --format '{{.Architecture}}')" = arm64
+          test "$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$REVISION"
+          echo 'NATIVE_ARM64_SIGNED_IMAGE_IDENTITY=PASS'
+      - name: Execute isolated published runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="ghcr.io/isentinel/shelly-voltage-telegram@$INDEX"
+          docker run --rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 --memory 256m --cpus 1 --tmpfs /data:rw,nosuid,nodev,noexec,uid=10001,gid=10001,mode=0700 --tmpfs /tmp:rw,nosuid,nodev,noexec,mode=1777 --env SHELLY_HOST=192.0.2.10 --env SHELLY_METER_TYPE=pro3em --env TELEGRAM_STATUS_CHAT_ID=-100123 --env TELEGRAM_GRAPHIC_STYLE=v5 --entrypoint python -i "$image" - <<'PY'
+          import os,platform,sys,sqlite3,ssl,time,json
+          from pathlib import Path
+          from contextlib import closing
+          from unittest.mock import Mock,patch
+          import app
+          from writer_fence import writer_lease, WriterFenceError
+          from telegram_card_png import render_card_png
+          from telegram_widget_data import widget_public_data
+          from PIL import Image
+          assert platform.machine()=="aarch64"
+          assert app.VERSION=="0.5.29-hw"
+          assert (os.getuid(),os.getgid())==(10001,10001)
+          cfg=app.load_config()
+          monitor=app.Monitor(cfg)
+          monitor.telegram.enabled=True
+          assert monitor.telegram.status_chat_id=="-100123"
+          with writer_lease(cfg.database_path):
+              monitor.storage.initialize()
+              try:
+                  with writer_lease(cfg.database_path):
+                      raise AssertionError("second writer admitted")
+              except WriterFenceError:
+                  pass
+              now=time.time()
+              for p,state in monitor.phase_states.items():
+                  monitor.storage.add(now-5,230,50,p)
+                  state.success(230,50,1)
+                  state.error("synthetic offline",offline_after=1)
+              key=monitor.status_message_key()
+              monitor.storage.set_meta(key,"101")
+              monitor.storage.set_meta("telegram_status_media_identity","photo:-100123:101")
+              monitor.storage.set_meta("telegram_graphic_publish_pending","-100123:101")
+              snap=app.service_snapshot(monitor)
+              assert snap["telegram_status_delivery"]["reconciliation_required"]
+              data=json.loads(widget_public_data(snap["phases"]["L1"],language="uk",phases={p:snap["phases"][p] for p in ("L2","L3")},now=now))
+              assert data["s"]=="offline"
+              png=Path("/tmp/offline.png")
+              meta=render_card_png(data,png,now)
+              assert meta["status"]=="offline" and not meta["live_voltage_visible"]
+              assert set(meta["phases"].values())=={"offline"}
+              with Image.open(png) as im:
+                  im.verify()
+              monitor.telegram.edit_photo=Mock(return_value=True)
+              monitor.telegram.send_status_photo=Mock(side_effect=AssertionError("unexpected send"))
+              monitor.telegram.send=Mock(side_effect=AssertionError("unexpected send"))
+              with patch.object(monitor,"graphic_status_media",return_value=(png,"Offline")):
+                  assert monitor.update_graphic_status("Offline")
+                  assert not monitor.publish_graphic_status("Offline")
+              monitor.telegram.edit_photo.assert_called_once()
+              monitor.telegram.send_status_photo.assert_not_called()
+              monitor.telegram.send.assert_not_called()
+              assert monitor.storage.get_meta("telegram_graphic_publish_pending")=="-100123:101"
+              assert monitor.storage.get_meta(key)=="101"
+              with closing(monitor.storage.connect()) as db:
+                  assert db.execute("PRAGMA integrity_check").fetchone()==("ok",)
+                  assert db.execute("SELECT COUNT(*) FROM measurements").fetchone()==(3,)
+          print("python="+sys.version.split()[0],"sqlite="+sqlite3.sqlite_version,"openssl="+ssl.OPENSSL_VERSION)
+          print("ARM64_ISOLATED_RUNTIME_SMOKE=PASS",flush=True)
+          PY
