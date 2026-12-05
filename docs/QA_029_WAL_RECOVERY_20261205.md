@@ -83,3 +83,19 @@ runtime PASS markers were independently checked in the run log.
 This is native ARM64 application runtime evidence, not ARM64
 systemd cutover, a live Telegram test or production approval.
 The earlier rollback admission blocker is unchanged.
+
+## Native ARM64 database compatibility cycle
+
+Run 47515532435 on QA workflow commit
+bca440be532bb3b6171fc7b04ee7aedb55cc4597 completed successfully.
+Both immutable signed ARM64 OCI images (0.5.28-hw and 0.5.29-hw)
+passed signature, provenance, child and config identity checks.
+The networkless, read-only-rootfs runtime sequence on one fresh
+synthetic database passed with 3 -> 6 -> 9 measurement rows,
+three outage records, preserved PHOTO identity and pending marker,
+writer exclusion and SQLite integrity. Run logs independently
+confirmed the three stage markers and final PASS.
+
+This complements the AMD64 storage fixture. It does not execute the
+signed atomic updater or authorize rollback after application code
+changes. The exact rollback guard and production NO-GO remain.

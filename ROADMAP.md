@@ -12,7 +12,7 @@
 - Full-stack topology inventory: docs/QA_029_FULL_STACK_TOPOLOGY_20261205.md. Existing QA guests are occupied or offline; separate disposable environment admission required.
 - CT116 Base Creation Plan V1: docs/QA_029_CT116_BASE_PLAN_V1.md; proposed stopped, offline unprivileged LXC, awaiting exact owner approval. No allocation performed.
 - Native ARM64 published-image smoke PASS (run 47508574249): genuine signed OCI index, exact ARM64 child/config, isolated SQLite/fence/graphic pending edit; no release or production action.
-- Native ARM64 signed-image database compatibility cycle queued; isolated storage fixture only, not authorized rollback.
+- Native ARM64 signed-image database compatibility cycle PASS (run 47515532435): 3 -> 6 -> 9 synthetic rows, three outage records, exact PHOTO/pending identity, integrity and writer exclusion. Isolated storage fixture only, not authorized rollback.
 - NEXT: review a qualified recovery design for changed monitor code
   and isolated full-stack signed atomic source/image transition.
   Offline QA network, ARM64 runtime and production approval remain open.
