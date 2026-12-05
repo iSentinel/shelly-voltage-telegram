@@ -11,7 +11,8 @@
 - Recovery phase decision and qualification plan: docs/QA_029_RECOVERY_DECISION_20261205.md.
 - Full-stack topology inventory: docs/QA_029_FULL_STACK_TOPOLOGY_20261205.md. Existing QA guests are occupied or offline; separate disposable environment admission required.
 - CT116 Base Creation Plan V1: docs/QA_029_CT116_BASE_PLAN_V1.md; V1 authorized and attempted once; extraction failed due to inherited umask 077. Volume automatically removed; two empty directories remain.
-- CT116 Base Creation Plan V2: docs/QA_029_CT116_BASE_PLAN_V2.md; scoped empty-directory cleanup and one retry with umask 022, awaiting exact approval.
+- CT116 Base Creation Plan V2: docs/QA_029_CT116_BASE_PLAN_V2.md; scoped empty-directory cleanup and one retry with umask 022: authorized and PASS. CT116 exists, stopped and offline. Evidence: docs/QA_029_CT116_BASE_RESULT_20261205.md.
+- NEXT: CT116 Offline Boot Plan V1 (docs/QA_029_CT116_OFFLINE_BOOT_PLAN_V1.md), one offline boot smoke and normal shutdown, pending separate approval.
 - Native ARM64 published-image smoke PASS (run 47508574249): genuine signed OCI index, exact ARM64 child/config, isolated SQLite/fence/graphic pending edit; no release or production action.
 - Native ARM64 signed-image database compatibility cycle PASS (run 47515532435): 3 -> 6 -> 9 synthetic rows, three outage records, exact PHOTO/pending identity, integrity and writer exclusion. Isolated storage fixture only, not authorized rollback.
 - NEXT: review a qualified recovery design for changed monitor code
