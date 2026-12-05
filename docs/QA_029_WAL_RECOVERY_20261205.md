@@ -65,3 +65,21 @@ bind and retains all original restrictions. Read-only production
 mount metadata and genuine signed 0.5.29 assets passed this advisory
 preflight. It does not establish an available repair from 0.5.29,
 an admitted rollback, or deployment approval. Production remains NO-GO.
+
+## Native ARM64 published runtime
+
+GitHub Actions run 47508574249 on exact QA workflow commit
+d69af44ad7023ac35dbb36bce0647b3edbbf4531 completed successfully.
+The native ubuntu-24.04-arm runner verified aarch64, the release
+index Cosign signature, image provenance and SBOM, exact ARM64
+child membership, loaded config identity and release revision.
+The published image ran with network disabled, read-only rootfs,
+UID/GID 10001, synthetic tmpfs data and no host application mounts.
+SQLite three-phase history, writer exclusion, PNG rendering,
+pending-photo refresh with mocked Telegram edits, no new send,
+retained identity and SQLite integrity passed. Both identity and
+runtime PASS markers were independently checked in the run log.
+
+This is native ARM64 application runtime evidence, not ARM64
+systemd cutover, a live Telegram test or production approval.
+The earlier rollback admission blocker is unchanged.
