@@ -40,3 +40,24 @@ This scan covers only six selected source packages, not all 31 candidate
 payloads, the 250-record guest baseline, kernel, image or host.
 The Pillow candidate is separately pending full CI. No package was
 installed, no network setting changed, and no new release was issued.
+
+## Authenticated alternatives inventory (19:09)
+
+Job job_01M965ARW5007QHCRYYCCMQE5Z retrieved signed trixie,
+trixie-updates, trixie-security and trixie-backports indexes in an
+isolated temporary APT configuration. All 31 manifest V2 payload
+metadata records matched exact hashes and sizes. No newer indexed
+candidate for docker.io/docker-cli, containerd, runc, compose or
+python3.13 was found. Curl 8.23.0-2~bpo13+1 is available in backports,
+but job job_01M965CACZ00CSCVBBZJB0NF0W returned 39 OSV records for
+both that version and the current 8.14.1-2+deb13u7. Tracker data
+did not expose a separate backports release key for curl. This does
+not prove equivalent risk; there is no demonstrated security benefit
+from substituting it in this review. Retain manifest V2 unchanged.
+
+Pillow candidate full CI 47646806109 and risk evidence CI 47646950383
+both passed all four jobs. The signed release remains unchanged.
+Proposed bounded offline Debian provisioning plan:
+QA_029_CT116_OFFLINE_PROVISION_PLAN_V1.md. Explicit acceptance of
+residual risk and precise owner approval required. No guest mutation
+performed by this review.
