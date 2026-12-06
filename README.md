@@ -185,7 +185,7 @@ The audible notification cooldown is a separate setting. Editing a message is si
 ### Telegram status Design Polish v5 (source-only candidate)
 
 The proposed Docker image installs Debian's Inter and Noto Sans font
-packages and Pillow 11.3.x. It enables TELEGRAM_GRAPHIC_STYLE=v5, a
+packages and Pillow 13.0.0. It enables TELEGRAM_GRAPHIC_STYLE=v5, a
 FreeType anti-aliased renderer with double-resolution Lanczos downsampling
 to 960x800. No font installation is needed on the production host.
 Design Polish v5.1 restores the detailed YASNO schedule: 24 labelled hours
