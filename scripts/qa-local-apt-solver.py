@@ -2,6 +2,7 @@
 """Review an exact CT116 offline APT simulation; never install packages."""
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -12,6 +13,24 @@ INSTALL = re.compile(
     r"\((\S+) local-deb \[([^]]+)\]\)(?: \[[^]]*\])*"
 )
 SUMMARY = "6 upgraded, 25 newly installed, 0 to remove and 0 not upgraded."
+MANIFEST_SHA256 = (
+    "28d933402031002bf0818d1a9b400d01e1bb713607288690ce5b5d31af546184"
+)
+BASELINE_UPGRADES = {
+    "python3.13": "3.13.5-2",
+    "python3.13-minimal": "3.13.5-2",
+    "libpython3.13-stdlib": "3.13.5-2",
+    "libpython3.13-minimal": "3.13.5-2",
+    "ca-certificates": "20250419",
+    "python3-requests": "2.32.3+dfsg-5",
+}
+
+
+def verified_manifest(text: str) -> dict:
+    """Bind CLI admission to the canonical V2 manifest bytes."""
+    if hashlib.sha256(text.encode("utf-8")).hexdigest() != MANIFEST_SHA256:
+        raise ValueError("manifest digest")
+    return manifest_set(text)
 
 
 def read_bounded(path: Path) -> str:
@@ -68,6 +87,8 @@ def review(expected: dict, output: str) -> None:
         name, previous, version, arch = match.groups()
         if name in actual:
             raise ValueError("duplicate install")
+        if previous != BASELINE_UPGRADES.get(name):
+            raise ValueError("baseline version mismatch")
         actual[name] = (version, arch)
         upgrades += previous is not None
     if actual != expected or upgrades != 6 or summaries != 1:
@@ -82,7 +103,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         review(
-            manifest_set(read_bounded(args.manifest)),
+            verified_manifest(read_bounded(args.manifest)),
             read_bounded(args.simulation),
         )
     except (OSError, ValueError):

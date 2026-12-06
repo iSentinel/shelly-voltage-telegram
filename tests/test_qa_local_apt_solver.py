@@ -16,9 +16,10 @@ def fixture():
     """Construct synthetic transaction records with manifest identities."""
     expected = TOOL["manifest_set"](MANIFEST)
     lines = [TOOL["SUMMARY"]]
-    for index, (name, (version, arch)) in enumerate(expected.items()):
-        old = " [0.1]" if index < 6 else ""
-        tail = " []" if index == 0 else ""
+    for name, (version, arch) in expected.items():
+        previous = TOOL["BASELINE_UPGRADES"].get(name)
+        old = f" [{previous}]" if previous else ""
+        tail = " []" if previous else ""
         lines.append(f"Inst {name}{old} ({version} local-deb [{arch}]){tail}")
     return expected, lines
 
@@ -38,7 +39,7 @@ class LocalSolverTests(unittest.TestCase):
             lines + ["Remv example [1]"],
             lines + ["Purg example [1]"],
             lines[:1] + [lines[1].replace("local-deb", "remote")] + lines[2:],
-            lines[:1] + [lines[1].replace(" [0.1]", "")] + lines[2:],
+            [line.replace(" [20250419]", "") for line in lines],
             lines[1:],
             lines + [lines[0]],
             lines + ["Inst extra (1 local-deb [amd64])"],
@@ -55,6 +56,28 @@ class LocalSolverTests(unittest.TestCase):
                 self.assertRaises(ValueError),
             ):
                 TOOL["review"](expected, "\n".join(changed))
+
+    def test_baseline_old_versions_and_identity(self):
+        expected, lines = fixture()
+        wrong_version = [
+            line.replace(" [20250419]", " [20250418]") for line in lines
+        ]
+        swapped_upgrade = [
+            line.replace(" [20250419]", "").replace(
+                "Inst containerd (", "Inst containerd [20250419] ("
+            )
+            for line in lines
+        ]
+        for changed in (wrong_version, swapped_upgrade):
+            with self.assertRaises(ValueError):
+                TOOL["review"](expected, "\n".join(changed))
+
+    def test_manifest_digest(self):
+        self.assertEqual(
+            TOOL["verified_manifest"](MANIFEST), TOOL["manifest_set"](MANIFEST)
+        )
+        with self.assertRaises(ValueError):
+            TOOL["verified_manifest"](MANIFEST + " ")
 
     def test_duplicate_manifest_identity(self):
         rows = json.loads(MANIFEST)
