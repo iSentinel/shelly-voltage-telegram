@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Review an exact CT116 offline APT simulation; never install packages."""
+
+import argparse
+import json
+import re
+from pathlib import Path
+
+MAX_BYTES = 1024 * 1024
+INSTALL = re.compile(
+    r"Inst (\S+)(?: \[([^]]+)\])? "
+    r"\((\S+) local-deb \[([^]]+)\]\)(?: \[[^]]*\])*"
+)
+SUMMARY = "6 upgraded, 25 newly installed, 0 to remove and 0 not upgraded."
+
+
+def read_bounded(path: Path) -> str:
+    """Read a bounded regular text file."""
+    if not path.is_file() or path.is_symlink():
+        raise ValueError("regular file required")
+    with path.open("rb") as stream:
+        data = stream.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise ValueError("input too large")
+    return data.decode("utf-8")
+
+
+def manifest_set(text: str) -> dict:
+    """Require a unique 31-package AMD64 manifest."""
+    rows = json.loads(text)
+    if not isinstance(rows, list) or len(rows) != 31:
+        raise ValueError("manifest count")
+    result = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("manifest row")
+        name, version, arch = (
+            row.get(k) for k in ("package", "version", "arch")
+        )
+        if (
+            not isinstance(name, str)
+            or not re.fullmatch(r"[a-z0-9][a-z0-9+.-]*", name)
+            or not isinstance(version, str)
+            or not re.fullmatch(r"[0-9][a-zA-Z0-9.+:~_-]*", version)
+            or arch not in ("amd64", "all")
+            or name in result
+        ):
+            raise ValueError("manifest identity")
+        result[name] = (version, arch)
+    return result
+
+
+def review(expected: dict, output: str) -> None:
+    """Reject nonlocal, duplicate, additional or missing install records."""
+    actual = {}
+    upgrades = 0
+    summaries = 0
+    for line in output.splitlines():
+        if line == SUMMARY:
+            summaries += 1
+        if line.startswith(("Remv ", "Purg ")):
+            raise ValueError("removal")
+        if not line.startswith("Inst "):
+            continue
+        match = INSTALL.fullmatch(line)
+        if not match:
+            raise ValueError("install record")
+        name, previous, version, arch = match.groups()
+        if name in actual:
+            raise ValueError("duplicate install")
+        actual[name] = (version, arch)
+        upgrades += previous is not None
+    if actual != expected or upgrades != 6 or summaries != 1:
+        raise ValueError("transaction mismatch")
+
+
+def main() -> int:
+    """Print a non-authorizing result without raw input."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("simulation", type=Path)
+    args = parser.parse_args()
+    try:
+        review(
+            manifest_set(read_bounded(args.manifest)),
+            read_bounded(args.simulation),
+        )
+    except (OSError, ValueError):
+        print("EXACT_LOCAL_APT_SOLVER=FAIL")
+        return 1
+    print("EXACT_LOCAL_APT_SOLVER=PASS (simulation only)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
