@@ -1528,6 +1528,10 @@ class TelegramPhotoRejected(RuntimeError):
     """Telegram explicitly rejected a photo upload without creating a post."""
 
 
+class TelegramPhotoRateLimited(RuntimeError):
+    """Telegram asked the bot to wait before another status photo edit."""
+
+
 def telegram_upload_message_id(
     payload: object, http_status: int, method: str
 ) -> int:
@@ -1562,6 +1566,7 @@ class Telegram:
         self.api_session = requests.Session()
         self.updates_session = requests.Session()
         self.api_lock = threading.Lock()
+        self.photo_edit_retry_at = 0.0
         self.silent_default = cfg.telegram_silent_default
         self.quiet_enabled = True
         self.quiet_start_hour = cfg.telegram_quiet_start_hour
@@ -1570,6 +1575,8 @@ class Telegram:
     def _post(self, method: str, payload: dict) -> dict:
         """Perform one HTTP request using the appropriate session."""
 
+        if method == "editMessageCaption":
+            self.check_photo_edit_cooldown()
         session = (
             self.updates_session
             if method == "getUpdates"
@@ -1593,7 +1600,7 @@ class Telegram:
         return data
 
     @staticmethod
-    def rate_limit_delay(data: dict) -> float:
+    def rate_limit_delay(data: dict, *, maximum: float | None = 30.0) -> float:
         """Bound a malformed Telegram 429 retry value without exceptions."""
 
         params = data.get("parameters")
@@ -1606,7 +1613,7 @@ class Telegram:
             return 1.0
         if not math.isfinite(seconds) or seconds < 0:
             return 1.0
-        return min(seconds, 30.0)
+        return seconds if maximum is None else min(seconds, maximum)
 
     def _call_with_retry(self, method: str, payload: dict) -> dict:
         """Retry only a Telegram 429 response, once, with a safe delay."""
@@ -1932,6 +1939,7 @@ class Telegram:
         )
         try:
             with self.api_lock, path.open("rb") as handle:
+                self.check_photo_edit_cooldown()
                 response = self.api_session.post(
                     f"{self.base}/editMessageMedia",
                     data={
@@ -1942,11 +1950,33 @@ class Telegram:
                     files={"photo": (path.name, handle, "image/png")},
                     timeout=30,
                 )
-            return response.json()
+                return self.photo_edit_reply(response)
         except (OSError, requests.RequestException, ValueError) as exc:
             raise RuntimeError(
                 f"Telegram media edit failed: {type(exc).__name__}"
             ) from None
+
+    def check_photo_edit_cooldown(self) -> None:
+        """Defer photo and caption requests until the photo retry is due."""
+
+        if time.monotonic() < self.photo_edit_retry_at:
+            raise TelegramPhotoRateLimited("Telegram photo edit rate limited")
+
+    def photo_edit_reply(self, response: requests.Response) -> object:
+        """Record the retry deadline from a media reply under the API lock."""
+
+        try:
+            data = response.json()
+        except ValueError:
+            if response.status_code != 429:
+                raise
+            data = None
+        details = data if isinstance(data, dict) else {}
+        if response.status_code == 429 or details.get("error_code") == 429:
+            delay = self.rate_limit_delay(details, maximum=None)
+            self.photo_edit_retry_at = time.monotonic() + delay
+            raise TelegramPhotoRateLimited("Telegram photo edit rate limited")
+        return data
 
     def delete(self, message_id: int, chat_id: str | None = None) -> None:
         """Delete one Telegram message."""
@@ -3345,6 +3375,11 @@ class Monitor:
         chat = self.telegram.status_chat_id
         try:
             confirmed = self.telegram.edit_photo(message_id, photo, "", chat)
+        except TelegramPhotoRateLimited:
+            if kind == "text":
+                # The edit was refused or deferred. Telegram kept the text.
+                self.record_status_media_kind(message_id, kind, chat)
+            raise
         except (RuntimeError, ValueError):
             if kind != "photo":
                 raise

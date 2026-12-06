@@ -1,3 +1,19 @@
+## 2026-12-06 — Telegram photo edit retry delay
+
+- Based on the published v0.5.29-hw source at 40b86d9. Gateway reported
+  the production bot healthy on v0.5.27-hw, with all three Shelly phases
+  offline at the time of the read-only check.
+- An editMessageMedia 429 defers both photo edits and caption fallback
+  until Telegram's retry delay expires. The bot keeps the existing photo
+  and resumes editing on the normal status cycle.
+- A rate-limited text-to-photo conversion keeps the verified text identity
+  so a later edit can still update the same message.
+- The regression test reproduces three requests with the previous code
+  and confirms one request during a simulated 125-second wait after the fix.
+- Project quality gate and full unit suite pass: 2718 passed, 1 skipped.
+- NEXT: exact-revision CI and isolated update/rollback verification before
+  changing the installed release.
+
 ## 2026-12-03 — 0.5.29-hw versioned QA candidate
 
 - Exact release-line port b1eaada: CI 47090911596 4/4 PASS, including
