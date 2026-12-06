@@ -45,3 +45,15 @@ README and test contract. The signed 0.5.29-hw release and its
 requirements remain immutable. Do not override the signed dependency
 silently, or consider this branch a released update.
 No release/tag, guest installation or production change authorized.
+
+## Font-equipped CI result and dependency contract
+
+Run 47621253617, Python 3.11 job 145992635712, ran 2722 tests.
+Exactly one failure and one skip were reported. All executed graphic
+tests passed. The sole failure was the existing requirement-format
+contract test_runtime_dependencies_have_upper_bounds: the exact
+Pillow pin lacked the explicit comma/upper-bound syntax. Python
+3.12 and 3.13 were cancelled by matrix fail-fast.
+The corrected requirement keeps the exact 13.0.0 pin and adds
+,<13.0.1 without relaxing the permitted version set. The existing
+workflow security test is unchanged. Repeat the complete CI matrix.

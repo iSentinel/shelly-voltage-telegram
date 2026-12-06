@@ -424,7 +424,7 @@ class GraphicV5Tests(unittest.TestCase):
         self.assertIn("fonts-inter", docker)
         self.assertIn("fonts-noto-core", docker)
         self.assertIn("TELEGRAM_GRAPHIC_STYLE=v5", docker)
-        self.assertIn("Pillow==13.0.0", requirements)
+        self.assertIn("Pillow==13.0.0,<13.0.1", requirements)
 
 
 if __name__ == "__main__":
