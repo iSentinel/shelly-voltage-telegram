@@ -1,3 +1,23 @@
+## 2026-12-09 — actual signed stopped-container replacement
+
+- Exact old/new signed archive trees and receipts staged privately;
+  candidate signatures/attestations reverified; old retained receipt
+  and archive checked. Actual supervisor --once with pair checks,
+  no --qa-offline bypass, networkless lease-only containers.
+- Old supervisor starts; owned fence marker blocks restart after
+  stop. Compose create --no-recreate retains old container. Remove
+  only exact stopped QA ID and create exact new image. New receipt
+  passes but pending blocks start; old receipt rejects new revision.
+- Exact-token marker clear permits new supervisor startup. Four
+  retained inode identities and full logical SQLite digest unchanged.
+  Gateway job job_01M9E8VYAK00DVVFYHS0T0HYVW exit 0.
+- Previous CI 48398880675 and 48399910332 completed successfully.
+- NEXT: persistent systemd supervisor and boot interruption rehearsal,
+  including updater marker, journal boundary, local configuration
+  preservation and explicit bridge drain. This run used the actual
+  supervisor in --once mode, not a full systemd service or monitor.
+  No production deployment or Telegram operation.
+
 ## 2026-12-09 — exact signed staging and Compose parity
 
 - Reverified copied 0.5.29 source/OCI signatures and attestations;

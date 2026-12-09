@@ -203,3 +203,41 @@ cannot replace the old container by itself. Qualify explicit stopped
 container replacement under both owned pending markers before
 opening the candidate gate. Actual systemd/container replacement
 and post-gate recovery remain unqualified; no live cutover.
+
+## Actual signed stopped-container replacement
+
+Gateway job job_01M9E8VYAK00DVVFYHS0T0HYVW exit 0. Private
+temporary directories held exact old/new signed archive trees,
+retained old receipt and newly verified candidate receipt.
+All extracted regular-file hashes matched their archives; new
+source/OCI signatures and attestations were reverified.
+Both supervisor executables came from their respective extracted
+archives. Actual supervisor --once used the signed-pair check,
+without --qa-offline. Docker Compose created an isolated project
+with network none, read-only root, no production secret mounts,
+UID 10001, an isolated SQLite copy and the shared QA fence.
+
+The old supervisor started the lease-only Python test process.
+The real writer-fence marker helper published an exact test token;
+after stopping the old container its supervisor returned SKIP_PENDING.
+Compose create --no-recreate with the candidate image retained
+the exact stopped old ID, confirming the replacement requirement.
+Only that labeled QA container was removed; the new immutable
+image was created stopped, with network none. Candidate supervisor
+returned SKIP_PENDING; old receipt against the candidate failed
+SVT_PAIRED_OCI_REVISION_MISMATCH. Exact-token clear allowed
+candidate supervisor startup and exclusive writer acquisition.
+Four protected inode identities and the full logical SQLite
+digest remained identical; quick_check passed. Temporary containers
+and directories were cleaned by the job trap.
+
+Initial job job_01M9E8SBG000D4349KVWCB2BAQ stopped before Docker
+creation because the Compose interpolation was prematurely expanded
+by the shell. Job job_01M9E8TPM4001MG3HN2D4YRF32 confirmed old
+startup and no-recreate behavior but its assertion required the
+later image mismatch code instead of the earlier actual OCI
+revision mismatch. Corrected the harness only, then exact final
+run passed. No Production stop, source switch or Telegram operation.
+The real systemd lifecycle, dual markers, journal and integrated
+interruption recovery still require qualification. No full monitor
+or live Telegram delivery claim from the isolated lease probe.
