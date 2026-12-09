@@ -1,3 +1,15 @@
+## 2026-12-09 — independent pre-start boot guard
+
+- Source-only ExecCondition checks both updater and writer-fence
+  marker inodes, including dangling links, and requires protected
+  root-controlled parent paths. Clear=0, pending=1, unsafe=255.
+- Guard must remain outside exchanged source trees. It is not a
+  substitute for operator locks, service drain, or the supervisor's
+  transaction gate. No installation in Production.
+- NEXT: exercise actual signed create-only/fence preparation hooks
+  under this condition in an isolated systemd unit, then qualify
+  integrated transaction and interruption recovery.
+
 ## 2026-12-09 — persistent signed systemd supervisor rehearsal
 
 - Actual signed 0.5.29 supervisor, private exact paired receipt and
