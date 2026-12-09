@@ -241,3 +241,32 @@ run passed. No Production stop, source switch or Telegram operation.
 The real systemd lifecycle, dual markers, journal and integrated
 interruption recovery still require qualification. No full monitor
 or live Telegram delivery claim from the isolated lease probe.
+
+## Persistent signed supervisor under actual systemd
+
+Gateway job job_01M9E93Z1000EZ8FXQ0NX7ZQVF exit 0. The candidate
+source/OCI pair was reverified, extracted from the reviewed archive
+with all regular file hashes matched, and admitted with its private
+exact receipt. A unique temporary systemd unit under /run used
+the actual candidate supervisor in persistent mode (no --once or
+--qa-offline). The separate container was networkless and lease-only,
+with no production secrets or database mount. systemd-analyze verify
+passed. Initial pending marker prevented container launch. Exact
+token clearance permitted a writer. Stopping the test container
+caused restart under the same supervisor PID. Publishing the marker
+while active and then stopping the container prevented another
+restart, with the supervisor exiting inactive. Clear and explicit
+start admitted the third lease acquisition; systemd stop drained
+the container. Full logical SQLite digest, quick_check and four
+inode identities remained unchanged. The unit, test container and
+temporary data were removed by the trap. No real monitor polling,
+Production changes, full boot/reboot or Telegram operation.
+
+VM118 is still the offline independent-kernel installation target,
+not a confirmed installed QA guest. Its configuration has no NIC
+or guest agent; it was left untouched. CT110's degraded state
+was traced to shelly-voltage-update-check.service (exit status 200);
+the production monitor and minute photo bridge remained healthy.
+The actual signed unit's ExecStartPre hooks and dual-marker/journal
+interaction were not exercised by this temporary unit. Those remain
+the next integrated startup qualification, not a deployment claim.

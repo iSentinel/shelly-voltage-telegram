@@ -1,3 +1,22 @@
+## 2026-12-09 — persistent signed systemd supervisor rehearsal
+
+- Actual signed 0.5.29 supervisor, private exact paired receipt and
+  archive, temporary systemd unit under /run, networkless lease-only
+  container, separate SQLite copy and writer fence.
+- Pending blocks initial start; exact-token clear admits startup;
+  container stop triggers restart under the same supervisor PID.
+  Pending during supervision blocks the next restart; clear and
+  explicit start resume. Systemd stop drains the test writer.
+- All four retained inode identities, full logical SQLite digest and
+  quick_check PASS. Gateway job job_01M9E93Z1000EZ8FXQ0NX7ZQVF exit 0.
+- NEXT: guard the actual ExecStartPre path and qualify both markers,
+  journal, bridge drain and configuration preservation together.
+  No host reboot or full monitor; temporary unit only.
+- VM118 independent-kernel installation remains unconfirmed:
+  running, no NIC or guest agent. Do not change its boot/install state.
+  CT110 degraded status is the failed read-only update-check unit,
+  not the healthy monitoring container.
+
 ## 2026-12-09 — actual signed stopped-container replacement
 
 - Exact old/new signed archive trees and receipts staged privately;
