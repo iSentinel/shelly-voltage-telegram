@@ -1,3 +1,15 @@
+## 2026-12-09 — atomic retained source directory exchange
+
+- Linux renameat2 RENAME_EXCHANGE primitive: exact reviewed directory
+  inode checks, same filesystem, no final symlinks, fsync both parents,
+  exact exchanged inode readback, no two-rename fallback.
+- Real temporary-directory tests: forward/reverse exchange, stale
+  identity and symlink rejection, unsupported-kernel denial, hard
+  process exit after exchange before fsync. Four groups PASS.
+- NEXT: durable multi-component cutover journal and interruption
+  tests with source/receipt/override/unit changes. No production
+  caller, marker clearance or power-loss durability claim.
+
 ## 2026-12-09 — real retained writer fence qualification
 
 - Exact signed v0.5.27/v0.5.29 image processes, networkless,

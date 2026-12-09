@@ -141,3 +141,14 @@ This is actual cross-image fence compatibility, not a complete
 cutover, systemd interruption test or real monitor start. The
 signed rollback guard and unresolved Production intents remain
 unchanged. Production still uses the temporary photo bridge.
+
+The retained source switch now has a separate Linux directory exchange
+primitive. Unlike sequential rename(old, backup), rename(new, old),
+RENAME_EXCHANGE does not expose an absent installed directory during
+the exchange. Both parent directories are synced and swapped inode
+identities are checked. Unsupported kernels/filesystems fail without
+fallback. The exclusive operator must establish trusted ancestor
+paths, verified contents and both owner/update gates before calling.
+The process-exit test demonstrates observable whole directories
+after process death, not filesystem persistence through power loss.
+No Production caller or operation is installed by this module.
