@@ -308,6 +308,23 @@ class GraphicOptinLifecycleTests(unittest.TestCase):
         monitor.telegram.delete.assert_not_called()
         monitor.ensure_status_pinned.assert_not_called()
 
+    def configure_periodic_transport_failure(self, monitor):
+        """Simulate a failed edit and caption fallback, then success."""
+        monitor.telegram.edit_photo.side_effect = [
+            RuntimeError("temporary transport failure"),
+            True,
+        ]
+        monitor.telegram.edit_photo_caption.side_effect = RuntimeError(
+            "temporary transport failure"
+        )
+
+    def assert_no_periodic_publication(self, monitor):
+        """Check that a refresh never changes the public post binding."""
+        monitor.telegram.send_status_photo.assert_not_called()
+        monitor.telegram.send.assert_not_called()
+        monitor.telegram.delete.assert_not_called()
+        monitor.ensure_status_pinned.assert_not_called()
+
     def test_periodic_pending_photo_retry_preserves_identity(self):
         """Retry an edit, not a send, through the normal periodic path."""
         monitor, state = self.make_monitor(
@@ -325,13 +342,7 @@ class GraphicOptinLifecycleTests(unittest.TestCase):
         }
         monitor.telegram_due = Mock(return_value=True)
         monitor.last_status_success = 1.0
-        monitor.telegram.edit_photo.side_effect = [
-            RuntimeError("temporary transport failure"),
-            True,
-        ]
-        monitor.telegram.edit_photo_caption.side_effect = RuntimeError(
-            "temporary transport failure"
-        )
+        self.configure_periodic_transport_failure(monitor)
         with (
             patch.dict(
                 os.environ,
@@ -349,10 +360,7 @@ class GraphicOptinLifecycleTests(unittest.TestCase):
         self.assertEqual(monitor.last_status_success, 100.0)
         self.assertEqual(monitor.last_sent_connectivity, "offline")
         self.assertEqual(state, original)
-        monitor.telegram.send_status_photo.assert_not_called()
-        monitor.telegram.send.assert_not_called()
-        monitor.telegram.delete.assert_not_called()
-        monitor.ensure_status_pinned.assert_not_called()
+        self.assert_no_periodic_publication(monitor)
 
     def test_pending_refresh_rejects_wrong_scope_or_media(self):
         """No edit for an unresolved first send or unverified identity."""
