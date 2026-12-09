@@ -1,3 +1,19 @@
+## 2026-12-09 — actual guarded signed startup hooks
+
+- Independent boot guard qualified under actual systemd ExecCondition
+  before both signed ExecStartPre hooks and persistent supervisor.
+- Updater-only, fence-only, both markers and dangling updater symlink
+  skip startup before fence preparation or container creation.
+- Clear markers admit actual signed prepare-writer-fence, create-only
+  and supervisor; exact candidate image, networkless lease probe,
+  retained fence/database inode identities and clean stop PASS.
+- Gateway job job_01M9E9C9KG00H8MV328YAK9E2G exit 0.
+- NEXT: integrated dual-marker/journal cutover and interruption
+  rehearsal using protected independent guard, drained service,
+  exact signed source/receipt/override/unit and stopped container
+  replacement. Guard is a pre-start observation, not a held lock.
+  No real reboot, full monitor or Production activation.
+
 ## 2026-12-09 — independent pre-start boot guard
 
 - Source-only ExecCondition checks both updater and writer-fence

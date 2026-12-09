@@ -270,3 +270,26 @@ the production monitor and minute photo bridge remained healthy.
 The actual signed unit's ExecStartPre hooks and dual-marker/journal
 interaction were not exercised by this temporary unit. Those remain
 the next integrated startup qualification, not a deployment claim.
+
+## Guarded signed startup hooks
+
+Source-only guard commit 38cca6e69c01db353e0fc27823761e6e7c0e2b53
+adds an independent root-controlled ExecCondition helper. Four
+boolean marker combinations and observation errors passed unit
+tests and the complete quality gate (job_01M9E998MB00GRH836Z58A7Z5N).
+Actual systemd rehearsal job_01M9E9C9KG00H8MV328YAK9E2G exit 0:
+reverified the candidate pair, staged its exact signed scripts,
+used the pinned guard outside the source tree and separate QA
+Compose configuration. Updater-only, fence-only, dual markers and
+a dangling updater symlink each prevented both pre-start hooks and
+container creation. With both markers clear, the actual signed
+prepare-writer-fence and start-compose --create-only scripts ran,
+then the signed persistent supervisor started the networkless
+lease-only container using exact receipt verification. Clean stop
+and four unchanged protected inode identities passed. The fixture
+did not copy production credentials. The guard is not a transaction
+lock; the operator must still hold the required locks, publish
+both markers and stop/drain startup before exchanging any files.
+Only the fence marker is checked by the signed running supervisor
+before its internal restarts. This was a temporary unit, not a
+full cutover, guest reboot, or physical power interruption test.
