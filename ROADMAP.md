@@ -1,3 +1,15 @@
+## 2026-12-09 — durable retained-supervisor phase journal
+
+- Private canonical token/plan-SHA-bound phase record, exclusive
+  creation, checked predecessor, atomic replacement, file and
+  directory fsync, exact readback. Terminal previous restore and
+  forward-only candidate boundary. Six real filesystem test groups.
+- Process exit before/after record publication: observed predecessor
+  or successor phase; no stale phase reversal. No power-loss claim.
+- NEXT: compose journal, source exchange, signed receipt/override/unit
+  switch and owned pending markers in a disposable transaction runner.
+  No production caller or authorization.
+
 ## 2026-12-09 — atomic retained source directory exchange
 
 - Linux renameat2 RENAME_EXCHANGE primitive: exact reviewed directory

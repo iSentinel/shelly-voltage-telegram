@@ -152,3 +152,13 @@ paths, verified contents and both owner/update gates before calling.
 The process-exit test demonstrates observable whole directories
 after process death, not filesystem persistence through power loss.
 No Production caller or operation is installed by this module.
+
+The phase journal primitive binds the exact transaction token and
+reviewed plan SHA256, accepts only canonical private records, and
+requires expected predecessor before an atomic fsynced replacement.
+Preboot restoration is terminal for its token; candidate-may-have-run
+can only advance to verified. Tests exit the process before and after
+publication, not after power loss. Temporary journal fragments after
+abrupt process exit are never treated as committed state. Exclusive
+caller locks, trusted ancestors, evidence validation and actual gate
+management are still external; no production invocation is installed.
