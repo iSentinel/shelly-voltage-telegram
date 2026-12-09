@@ -1,5 +1,16 @@
 ## 2026-12-05 — post-release isolated acceptance checkpoint
 
+## Immediate priority: restore Telegram status delivery (2026-12-09)
+
+Production v0.5.27 records all three offline phases but a matching
+persistent graphic publication intent blocks normal status edits.
+Signed v0.5.29 already contains the exact-photo pending-refresh fix;
+CI 48328043917 passed. Both stored and distinct pinned photos exist.
+Do not automatically clear pending, rebind to the pin, or deploy.
+Recipient target confirmation and a bounded one-shot recovery
+proposal precede the durable signed update. See
+docs/QA_029_GRAPHIC_DELIVERY_INCIDENT_20261209.md.
+
 ## Current priority: infrastructure consolidation (2026-12-09)
 
 Owner-approved target: CT110 production + VM118 unified QA, with
