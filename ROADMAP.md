@@ -1,3 +1,17 @@
+## 2026-12-09 — real retained writer fence qualification
+
+- Exact signed v0.5.27/v0.5.29 image processes, networkless,
+  isolated SQLite copy, same private fence directory and lock inodes.
+- Competing new owner rejected before pending, both versions rejected
+  with pending after old owner stopped, new owner acquired after exact
+  token clear, competing old owner rejected. Four inode identities
+  and full logical SQLite digest unchanged; quick_check PASS.
+- Gateway job job_01M9E7DNZB00A7NYS48XY39P4H exit 0.
+- NEXT: implement and qualify the actual retained-supervisor source,
+  receipt, image and unit switch under both durable pending markers.
+  The lease rehearsal uses actual writer_fence, not actual systemd
+  supervisor startup or monitor polling. Production cutover is open.
+
 ## 2026-12-09 — retained supervisor recovery policy
 
 - Source-only recovery disposition matrix for an already-supervised

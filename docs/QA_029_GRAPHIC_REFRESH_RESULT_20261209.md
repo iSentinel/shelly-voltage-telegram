@@ -119,3 +119,25 @@ possible candidate execution only an exact new pair is eligible for
 manual resume review. The classifier never clears a marker, changes
 a unit, restores SQLite or authorizes deployment. Its synthetic
 test matrix is not full-stack recovery evidence.
+
+## Actual signed-image retained-fence rehearsal
+
+Gateway job job_01M9E7DNZB00A7NYS48XY39P4H completed successfully.
+Both exact signed runtime images ran isolated lease-holding/probe
+processes with network none, read-only root, dropped capabilities,
+UID 10001, no production secret mounts, and a disposable copy of the
+protected SQLite snapshot. Both used the same separate test fence
+directory and lock inodes. A new owner was denied while the old
+owner held the lease. The real marker helper published the test
+token under the transaction gate. After the old process stopped,
+both images denied ownership with SVT_UPDATE_PENDING. Exact-token
+clear allowed the new owner; the old image then denied ownership
+with SVT_WRITER_LOCK_BUSY. The fence directory, both lock files and
+database inode identities were identical before/after. Full logical
+database digest and quick_check matched. Test containers and
+temporary data were removed.
+
+This is actual cross-image fence compatibility, not a complete
+cutover, systemd interruption test or real monitor start. The
+signed rollback guard and unresolved Production intents remain
+unchanged. Production still uses the temporary photo bridge.
