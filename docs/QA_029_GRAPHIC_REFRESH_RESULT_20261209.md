@@ -171,3 +171,35 @@ Both test markers remain present before and after every operation.
 Four abrupt subprocess exits exercise restoration of the exact old pair
 before the candidate boundary. No signatures are inferred from synthetic
 digests. This is not an installed systemd/Docker transaction runner.
+
+## Exact staged release and effective Compose parity
+
+Gateway job job_01M9E89TQ500DH080YAVY0FT7J exit 0. Private
+disposable copy of the previously reviewed 0.5.29 source archive,
+signature bundle and checksums reverified against the exact signed
+OCI index and commit. Archive SHA256 matched the independent value.
+Validated 618 unique regular-file/directory members, no traversal
+or special entries, then extracted with the data filter and compared
+all 607 regular file hashes. A temporary root-private receipt was
+constructed from the actual verification result. Both current and
+candidate supervisor verify_receipt functions accepted the exact
+candidate receipt/archive/RELEASE_VERSION and denied a foreign
+revision. Existing 0.5.27 receipt and retained archive also passed
+the current receipt verifier; this does not reverify the old
+signature or qualify rollback. Temporary files were removed.
+
+Gateway job job_01M9E8CMVC00G1Z8PM63PF97R5 exit 0. Rendered old
+and exact signed candidate Compose models with the existing project
+directory, environment and YASNO overlay, a temporary candidate
+image override and the signed candidate supervisor overlay. Only
+the immutable image field changed. All resolved environment,
+mounts, ports, resource limits and security settings matched.
+Six local configuration files (.env and five secret files) require
+secure preservation at actual cutover. No values were printed and
+no credential copies were made. The current runtime-only bridge
+must be drained and excluded from the staged source tree. The
+candidate create-only path deliberately uses --no-recreate; it
+cannot replace the old container by itself. Qualify explicit stopped
+container replacement under both owned pending markers before
+opening the candidate gate. Actual systemd/container replacement
+and post-gate recovery remain unqualified; no live cutover.

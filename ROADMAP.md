@@ -1,3 +1,22 @@
+## 2026-12-09 — exact signed staging and Compose parity
+
+- Reverified copied 0.5.29 source/OCI signatures and attestations;
+  exact archive SHA, all 607 extracted files matched signed bytes.
+  Private staged receipt accepted by both actual supervisor versions;
+  foreign OCI revision rejected; current old receipt/archive validated.
+  Gateway job job_01M9E89TQ500DH080YAVY0FT7J exit 0.
+- Actual Compose config rendering using existing local configuration:
+  only immutable image digest differs. Environment, YASNO, mounts,
+  ports, security and resource policy unchanged; six local config
+  files identified without printing or copying credentials.
+  Gateway job job_01M9E8CMVC00G1Z8PM63PF97R5 exit 0.
+- NEXT: isolated stopped-container replacement and real supervisor
+  startup rehearsal. create-only uses --no-recreate, so the existing
+  old container must be explicitly replaced under both owned gates
+  before candidate admission. Preserve local config securely, retain
+  fence namespace and SQLite, and validate old/new exact receipts.
+  No production stop, recreation or source change performed.
+
 ## 2026-12-09 — sealed multi-component filesystem rehearsal
 
 - Compose exact source exchange, atomic receipt/override/unit writes,
