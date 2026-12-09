@@ -308,6 +308,52 @@ class GraphicOptinLifecycleTests(unittest.TestCase):
         monitor.telegram.delete.assert_not_called()
         monitor.ensure_status_pinned.assert_not_called()
 
+    def test_periodic_pending_photo_retry_preserves_identity(self):
+        """Retry an edit, not a send, through the normal periodic path."""
+        monitor, state = self.make_monitor(
+            {
+                "telegram_status_message_id": "101",
+                "telegram_status_media_identity": "photo:-100123:101",
+                "telegram_graphic_publish_pending": "-100123:101",
+            }
+        )
+        original = state.copy()
+        monitor.state = Mock()
+        monitor.state.snapshot.return_value = {
+            "voltage": 230.0,
+            "connectivity": "offline",
+        }
+        monitor.telegram_due = Mock(return_value=True)
+        monitor.last_status_success = 1.0
+        monitor.telegram.edit_photo.side_effect = [
+            RuntimeError("temporary transport failure"),
+            True,
+        ]
+        monitor.telegram.edit_photo_caption.side_effect = RuntimeError(
+            "temporary transport failure"
+        )
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "TELEGRAM_GRAPHIC_CHANNEL_ENABLED": "1",
+                    "TELEGRAM_GRAPHIC_OWNER_APPROVED": "1",
+                },
+            ),
+            patch.object(APP, "channel_status_text", return_value="Offline"),
+            patch.object(APP.time, "monotonic", return_value=100.0),
+        ):
+            APP.Monitor.update_status(monitor)
+            self.assertEqual(monitor.last_status_success, 1.0)
+            APP.Monitor.update_status(monitor)
+        self.assertEqual(monitor.last_status_success, 100.0)
+        self.assertEqual(monitor.last_sent_connectivity, "offline")
+        self.assertEqual(state, original)
+        monitor.telegram.send_status_photo.assert_not_called()
+        monitor.telegram.send.assert_not_called()
+        monitor.telegram.delete.assert_not_called()
+        monitor.ensure_status_pinned.assert_not_called()
+
     def test_pending_refresh_rejects_wrong_scope_or_media(self):
         """No edit for an unresolved first send or unverified identity."""
 

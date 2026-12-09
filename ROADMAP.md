@@ -7,8 +7,10 @@ persistent graphic publication intent blocks normal status edits.
 Signed v0.5.29 already contains the exact-photo pending-refresh fix;
 CI 48328043917 passed. Both stored and distinct pinned photos exist.
 Do not automatically clear pending, rebind to the pin, or deploy.
-Recipient target confirmation and a bounded one-shot recovery
-proposal precede the durable signed update. See
+Recipient target confirmed; one approved existing-photo edit acknowledged,
+original pin and pending preserved. See docs/QA_029_GRAPHIC_REFRESH_RESULT_20261209.md.
+Periodic retry regression added; durable release admission remains NO-GO.
+Prefer existing GitHub-hosted CI for remaining isolated full-stack rehearsal. See
 docs/QA_029_GRAPHIC_DELIVERY_INCIDENT_20261209.md.
 
 ## Current priority: infrastructure consolidation (2026-12-09)
