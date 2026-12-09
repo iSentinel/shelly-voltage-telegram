@@ -1,3 +1,23 @@
+## 2026-12-09 — integrated actual dual-marker cutover rehearsal
+
+- Exact signed source trees, actual receipts, independent boot guard,
+  real persistent systemd supervisor and signed Docker images; two
+  transactions on the same disposable SQLite/fence namespace.
+- Forced process exit after source exchange and receipt publication:
+  mixed state denied by systemd guard; old pair restored under both
+  markers; exact old container resumed after marker clearance.
+- Second transaction: complete candidate files, durable candidate
+  boundary, previous-pair restore rejected, stopped old QA container
+  removed. Updater-only clearance still denies container creation;
+  exact fence-token clearance admits candidate signed startup.
+- Full logical SQLite digest, quick_check and all four inode identities
+  unchanged. Gateway job job_01M9E9MASG00SDPYS9BG7RMQV4 exit 0.
+- NEXT: review executable Production operator with independent plan,
+  local secret/config preservation, editor drain, updater/operator
+  locks, exact marker ownership and post-gate recovery; qualify
+  against actual full monitor. This rehearsal is lease-only,
+  no Production activation, no guest reboot or physical power loss.
+
 ## 2026-12-09 — actual guarded signed startup hooks
 
 - Independent boot guard qualified under actual systemd ExecCondition

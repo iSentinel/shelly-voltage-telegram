@@ -293,3 +293,42 @@ both markers and stop/drain startup before exchanging any files.
 Only the fence marker is checked by the signed running supervisor
 before its internal restarts. This was a temporary unit, not a
 full cutover, guest reboot, or physical power interruption test.
+
+## Integrated actual dual-marker cutover
+
+Gateway job job_01M9E9MASG00SDPYS9BG7RMQV4 exit 0. The disposable
+fixture used the exact retained old archive and receipt and newly
+reverified candidate source/OCI pair. Both source trees were extracted
+and verified against their original archive bytes. The independent
+boot guard and atomic exchange/journal primitives were pinned to QA
+commit c09f11c0aa04d5ea6b081f557900817748b8417a. Actual systemd units
+called signed fence preparation, Compose create-only and persistent
+supervisor; the separate container was networkless, lease-only, with
+no real monitor polling or credential mounts.
+
+In transaction A, both owned markers were published and the old
+supervisor stopped. A plan digest bound source tree content, source
+inode identities, receipt, override, unit and four protected inodes.
+Forced process exit 77 after source exchange and receipt replacement
+left the journal preboot. The independent guard denied startup.
+Exact old source/receipt/override/unit restoration remained sealed;
+journal advanced to previous-pair-restored. Clearing both owned
+markers admitted the original stopped old image, same container ID.
+In transaction B, the complete new pair was read back, journal advanced
+to candidate-may-have-run, startup remained denied while sealed,
+and the attempted old-pair restoration was rejected. Only the exact
+stopped labeled old QA container was removed. After updater marker
+clearance with the fence marker retained, actual systemd still denied
+creation. Clearing the exact fence token admitted the new signed image
+and exclusive lease. Final stop, full logical SQLite digest,
+quick_check and four retained inode identities passed. The two
+transactions used distinct tokens. Temporary unit, containers and
+workspace were removed.
+
+This is an actual integrated filesystem/systemd/Docker rehearsal with
+a controlled process exit, not a production-ready operator or a
+full monitor run. The test harness stages QA configuration without
+production secret files, does not implement production editor drain
+or global operator/updater lock integration, and does not establish
+physical power-loss recovery. The next operator must bind those
+conditions and separately qualify actual monitor readiness/delivery.
