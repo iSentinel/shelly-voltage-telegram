@@ -1,3 +1,15 @@
+## 2026-12-09 — retained supervisor recovery policy
+
+- Source-only recovery disposition matrix for an already-supervised
+  owner, exact old/new component identities, same fence/database
+  inodes and pending intent evidence, stopped editor/writer.
+- Preboot sealed partial pairs may be reviewed for old-pair
+  restoration; post-gate mixed/old pairs deny, exact new pair
+  may be reviewed for resume. Foreign markers deny. No DB restore.
+- Six synthetic test groups. No authorization or system action.
+- NEXT: real disposable systemd/Docker transaction runner and
+  interruption evidence; signed rollback guard unchanged.
+
 ## 2026-12-09 — live delivery recovery and exact 0.5.29 qualification
 
 - Signed 0.5.29 source/OCI pair reverified, target image staged.

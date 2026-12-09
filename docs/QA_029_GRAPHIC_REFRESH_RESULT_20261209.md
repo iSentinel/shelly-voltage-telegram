@@ -108,3 +108,14 @@ cross-version rollback guard still rejects changed app.py.
 The user's update request is recorded, but this evidence does not
 establish that the cutover and recovery machinery is qualified.
 Production remains 0.5.27-hw; no source/image switch performed.
+
+The retained-supervisor policy module is a pure evidence classifier.
+It distinguishes staged, preboot, previous-pair-restored,
+candidate-may-have-run and verified journal phases. It requires both
+verified pair identities, unchanged database and three fence inode
+identities, exact pending intents and quiescent editor/supervisor/writer.
+The preboot restore disposition requires both owned markers; after
+possible candidate execution only an exact new pair is eligible for
+manual resume review. The classifier never clears a marker, changes
+a unit, restores SQLite or authorizes deployment. Its synthetic
+test matrix is not full-stack recovery evidence.
