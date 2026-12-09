@@ -1,3 +1,19 @@
+## 2026-12-09 — live delivery recovery and exact 0.5.29 qualification
+
+- Signed 0.5.29 source/OCI pair reverified, target image staged.
+- Protected live SQLite backup: 483719 rows, logical history and
+  integrity PASS. Exact signed 0.5.29 Storage.initialize and real
+  PNG periodic edit retry on the copied pending PHOTO state PASS.
+- Runtime-only edit bridge restores existing photo 1807 every
+  minute; no new publication or intent clearing; not boot-enabled.
+- Exact periodic regression CI 48392263987 4/4 PASS.
+- Evidence: docs/QA_029_GRAPHIC_REFRESH_RESULT_20261209.md.
+- NEXT: supervised-to-supervised cutover and interruption QA with
+  both exact pending intents retained, existing writer-fence namespace,
+  old/new signed receipts, preboot restoration, and post-gate
+  recovery. No weakening of rollback guard, no SQLite rewind.
+  Production remains 0.5.27-hw, no actual version switch yet.
+
 ## 2026-12-05 — post-release isolated acceptance checkpoint
 
 ## Immediate priority: restore Telegram status delivery (2026-12-09)

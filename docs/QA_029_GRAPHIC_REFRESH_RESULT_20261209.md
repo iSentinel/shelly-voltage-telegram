@@ -52,3 +52,59 @@ that test and add the simultaneous recovery/graphic pending case
 with a known photo and live voltage. Verify the success clock and
 exact unchanged metadata, with no new send, cleanup or pin. This
 does not bind the standalone snapshot as the recurring status.
+
+## Live incident bridge and exact signed image regression
+
+2026-12-09, Production CT110. The user requested updating to
+0.5.29-hw and restoring the bot. Exact release commit
+40b86d98664de3b8b84864d343c1771dfd0e74cd; signed OCI index
+sha256:aadedeb06e6b363ffa816ee6de00f62fe50110bccb500d2d24396efd239427ab.
+Source archive SHA256
+d8611bbcc4e899fc176e3d565c108df72f1280bbba0d1594718a55acc45e7bdf.
+Fresh signature and both-platform attestation verification passed
+(job_01M9E6GNJC00EQNSCBY7T9N789). Signed target image staged and
+revision/version labels verified (job_01M9E6SS2500ZSVXEHNKD70TTT).
+The protected SQLite backup contains 483719 measurement rows;
+logical history comparison and quick_check passed.
+
+The prior incident bridge was recovered from its retained source,
+reviewed for exact photo/pending binding, dual opt-in, fresh
+per-phase state, unchanged thresholds and updater pending gates.
+Dry-run PASS (job_01M9E6PS7J00N1R3YKHQBA9XHZ).
+The existing service acknowledged photo 1807 at 22:08:42
+(job_01M9E6R034006A19RK05B33569); runtime-only timer started
+(job_01M9E6RS6X00B4MJS9RK5JHCVQ). Subsequent edits confirmed
+22:09:02, 22:10:06, 22:11:10 and 22:12:13 Europe/Kyiv.
+No new message, pin, deletion or intent reset from this bridge.
+It is bound to the current container ID and old immutable digest;
+not enabled at boot, not a release deployment. A future cutover
+must stop the timer and drain the in-flight editor before switching.
+
+Exact signed 0.5.29 runtime, network none, read-only container
+root, separate disposable copy of the protected database, no
+production credentials or mounts (job_01M9E72RF200EC5CWRXJXF3SN9):
+actual Storage.initialize, actual PNG renderer, Monitor.update_status,
+both real stored graphic/recovery intents, synthetic fresh
+per-phase readings derived from the copy's latest rows, mocked
+Telegram transport. First edit raises ConnectionError; success
+clock remains zero. Second edit of the exact existing photo
+succeeds and advances success clock. No send, caption fallback,
+delete or pin. Complete logical database digest unchanged.
+The earlier constructor-only image cycle did not exercise
+Storage.initialize; this run explicitly does. This is not a live
+Telegram receipt or an admitted cross-version rollback.
+Exact regression CI 48392263987: 4/4 PASS.
+
+Remaining cutover blocker: existing operator implements migration
+from a legacy Compose owner, not replacement of an already-active
+supervisor. It also rejects pending photo/recovery intent. A
+supervised-to-supervised transition must retain the existing fence
+inode namespace, use exact old and new signed receipts, preserve
+pending intents and the latest SQLite, stop and drain the temporary
+editor, and prove preboot restoration and post-gate forward-only
+recovery on a disposable full stack. Never remove an old fence to
+adopt a new one or restore an older database. The released
+cross-version rollback guard still rejects changed app.py.
+The user's update request is recorded, but this evidence does not
+establish that the cutover and recovery machinery is qualified.
+Production remains 0.5.27-hw; no source/image switch performed.
