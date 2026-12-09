@@ -318,11 +318,14 @@ class GraphicOptinLifecycleTests(unittest.TestCase):
             }
         )
         original = state.copy()
-        monitor.state = Mock()
-        monitor.state.snapshot.return_value = {
-            "voltage": 230.0,
-            "connectivity": "offline",
-        }
+        monitor.state = Mock(
+            **{
+                "snapshot.return_value": {
+                    "voltage": 230.0,
+                    "connectivity": "offline",
+                }
+            }
+        )
         monitor.telegram_due = Mock(return_value=True)
         monitor.last_status_success = 1.0
         monitor.telegram.edit_photo.side_effect = [
@@ -332,14 +335,8 @@ class GraphicOptinLifecycleTests(unittest.TestCase):
         monitor.telegram.edit_photo_caption.side_effect = RuntimeError(
             "temporary transport failure"
         )
+        monitor.graphic_channel_opted_in = Mock(return_value=True)
         with (
-            patch.dict(
-                os.environ,
-                {
-                    "TELEGRAM_GRAPHIC_CHANNEL_ENABLED": "1",
-                    "TELEGRAM_GRAPHIC_OWNER_APPROVED": "1",
-                },
-            ),
             patch.object(APP, "channel_status_text", return_value="Offline"),
             patch.object(APP.time, "monotonic", return_value=100.0),
         ):
@@ -349,10 +346,50 @@ class GraphicOptinLifecycleTests(unittest.TestCase):
         self.assertEqual(monitor.last_status_success, 100.0)
         self.assertEqual(monitor.last_sent_connectivity, "offline")
         self.assertEqual(state, original)
+        self.assert_no_public_replacement(monitor)
+
+    def assert_no_public_replacement(self, monitor):
+        """An unresolved send may refresh only the exact existing photo."""
         monitor.telegram.send_status_photo.assert_not_called()
         monitor.telegram.send.assert_not_called()
         monitor.telegram.delete.assert_not_called()
         monitor.ensure_status_pinned.assert_not_called()
+        monitor.delete_previous_voltage_status.assert_not_called()
+
+    def test_online_recovery_with_pending_photo_refreshes(self):
+        """Reproduce recovery with both unresolved intents on a known photo."""
+        monitor, state = self.make_monitor(
+            {
+                "telegram_status_message_id": "101",
+                "telegram_status_media_identity": "photo:-100123:101",
+                "telegram_graphic_publish_pending": "-100123:101",
+                APP.RECOVERY_ROTATION_PENDING_KEY: "50.0",
+            }
+        )
+        original = state.copy()
+        monitor.state = Mock()
+        monitor.state.snapshot.return_value = {
+            "voltage": 208.6,
+            "connectivity": "online",
+        }
+        monitor.telegram_due = Mock(return_value=True)
+        monitor.last_recovery_duration = 20.0
+        monitor.graphic_channel_opted_in = Mock(return_value=True)
+        monitor.finish_voltage_status_update = MethodType(
+            APP.Monitor.finish_voltage_status_update, monitor
+        )
+        with (
+            patch.object(APP, "multiphase_status_text", return_value="Online"),
+            patch.object(APP.time, "monotonic", return_value=100.0),
+        ):
+            APP.Monitor.update_status(monitor)
+        self.assertEqual(monitor.last_status_success, 100.0)
+        self.assertEqual(monitor.last_sent_connectivity, "online")
+        self.assertEqual(state, original)
+        monitor.telegram.edit_photo.assert_called_once_with(
+            101, self.card, "", "-100123"
+        )
+        self.assert_no_public_replacement(monitor)
 
     def test_pending_refresh_rejects_wrong_scope_or_media(self):
         """No edit for an unresolved first send or unverified identity."""
