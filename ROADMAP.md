@@ -1,5 +1,20 @@
 ## 2026-12-05 — post-release isolated acceptance checkpoint
 
+## Current priority: infrastructure consolidation (2026-12-09)
+
+Owner-approved target: CT110 production + VM118 unified QA, with
+GitHub Actions for routine CI/builds. No additional routine QA guests.
+CT113 and CT114 stopped normally, CT116 remains stopped; retain
+CT111 until its active QA service and evidence are reconciled.
+Finish VM118 offline installation; preserve unique QA evidence and
+verify backups (including CT114 excluded volume) before retirement.
+Production liveness PASS, readiness FAIL (meter unreachable);
+update-check CHDIR failure requires separate least-privilege review.
+See docs/QA_CONSOLIDATION_20261209.md.
+Historical QA milestones below remain evidence, not a requirement
+to recreate or retain every separate lab.
+
+
 - v0.5.29-hw published and independently verified; signed tag unchanged.
 - AMD64 offline runtime, database forward/revert, supervisor pending
   gate and real WAL/PHOTO SIGKILL rescue passed.
