@@ -162,3 +162,12 @@ publication, not after power loss. Temporary journal fragments after
 abrupt process exit are never treated as committed state. Exclusive
 caller locks, trusted ancestors, evidence validation and actual gate
 management are still external; no production invocation is installed.
+
+The sealed switch rehearsal uses real filesystem operations and synthetic
+flat source trees and receipt/override/unit bytes in disposable private
+directories only. The actual journal and exchange primitives are composed
+with exact file digests and retained database/fence inode checks.
+Both test markers remain present before and after every operation.
+Four abrupt subprocess exits exercise restoration of the exact old pair
+before the candidate boundary. No signatures are inferred from synthetic
+digests. This is not an installed systemd/Docker transaction runner.

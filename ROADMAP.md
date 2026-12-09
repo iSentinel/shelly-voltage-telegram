@@ -1,3 +1,15 @@
+## 2026-12-09 — sealed multi-component filesystem rehearsal
+
+- Compose exact source exchange, atomic receipt/override/unit writes,
+  reviewed plan digest, retained database/fence identity, dual owned
+  markers and monotonic journal in a disposable-only file-switch core.
+- Synthetic pair rehearsal: exact new pair before candidate boundary;
+  abrupt process exit after each of four component writes; exact old
+  pair restoration while preboot; foreign evidence denied.
+- NEXT: signed tree/receipt staging and real supervisor integration;
+  no service control or marker clearance in this fixture. Production
+  cutover and power-loss qualification remain open.
+
 ## 2026-12-09 — durable retained-supervisor phase journal
 
 - Private canonical token/plan-SHA-bound phase record, exclusive
