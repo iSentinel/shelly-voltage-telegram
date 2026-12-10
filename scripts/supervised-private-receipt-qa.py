@@ -69,6 +69,17 @@ def unique_object(pairs):
     return result
 
 
+def close_unexpected_rights(ancillary):
+    """Close received descriptors before rejecting ancillary data."""
+    for level, kind, data in ancillary:
+        if level == socket.SOL_SOCKET and kind == socket.SCM_RIGHTS:
+            width = struct.calcsize("i")
+            for (fd,) in struct.iter_unpack(
+                "i", data[: len(data) // width * width]
+            ):
+                os.close(fd)
+
+
 def packet(reader, deadline):
     """Read one bounded packet and exactly one kernel credential record."""
     remaining = (deadline - time.monotonic_ns()) / 1_000_000_000
@@ -76,8 +87,11 @@ def packet(reader, deadline):
         raise ValueError("invalid receive deadline")
     reader.settimeout(remaining)
     raw, ancillary, flags, _ = reader.recvmsg(
-        MAX_PACKET, socket.CMSG_SPACE(CREDENTIAL.size)
+        MAX_PACKET,
+        socket.CMSG_SPACE(CREDENTIAL.size) + socket.CMSG_SPACE(4),
+        socket.MSG_CMSG_CLOEXEC,
     )
+    close_unexpected_rights(ancillary)
     if not raw or flags & (socket.MSG_TRUNC | socket.MSG_CTRUNC):
         raise ValueError("truncated or empty receipt")
     if len(ancillary) != 1:
@@ -123,6 +137,17 @@ class Receiver:
         """Pin caller-reviewed peer identity and attempt interval."""
         self.reader = reader
         self.peer = tuple(peer)
+        if len(self.peer) != 3 or any(
+            type(x) is not int or x < 0 for x in self.peer
+        ):
+            raise ValueError("invalid peer credentials")
+        now = time.monotonic_ns()
+        if (
+            type(started) is not int
+            or type(deadline) is not int
+            or not 0 < started <= now < deadline <= now + 120_000_000_000
+        ):
+            raise ValueError("invalid attempt interval")
         self.identity = process_identity(self.peer[0])
         if self.identity[2] != os.readlink("/proc/self/ns/time"):
             raise ValueError("different monotonic clock namespace")
@@ -146,7 +171,7 @@ class Receiver:
                     or process_identity(peer[0]) != self.identity
                 ):
                     raise ValueError("peer identity changed")
-                if now > self.deadline:
+                if time.monotonic_ns() > self.deadline:
                     raise ValueError("receipt arrived late")
                 return validate(receipt, self.expected, (self.started, now))
             finally:
