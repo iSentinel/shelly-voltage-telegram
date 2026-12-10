@@ -1,3 +1,17 @@
+## 2026-12-10 — integrated sealed preboot evidence classifier
+
+- Compose immutable schedule baseline and durable phase journal with
+  exact plan digest, two equal observations, stopped schedules and
+  unchanged enablement, idle handoff/emergency services, old pair,
+  retained SQLite/fence identities and both exact owned markers.
+- Caller must independently prove both operator locks, local config
+  qualification, independent boot guard and completed editor receipt.
+  Classifier returns review or HOLD, never grants production authority.
+- Six synthetic test groups with real private baseline/journal files.
+  Previous baseline and dormant-observation CI passed.
+- NEXT: actual observation integration and reviewed operator lifecycle.
+  Local configuration qualification remains open; no live cutover.
+
 ## 2026-12-10 — dormant auxiliary unit observation
 
 - Live emergency boot service has no InvocationID, zero execution
