@@ -1,3 +1,16 @@
+## 2026-12-10 — strict systemd/Docker observation adapter
+
+- Read-only bounded systemctl show, systemd 257 plain list-jobs,
+  exact Docker ID/ExecIDs observation. Strict property inventory,
+  loaded unit identity, failed invocation and execution timestamps;
+  invalid observations fail rather than imply drained state.
+- Four parser test groups. Actual read-only Production snapshot
+  confirms current running schedules are not eligible for drain.
+- NEXT: durable schedule baseline and admission integration; explicitly
+  observe additional handoff/emergency services and compare repeated
+  snapshots under exclusive locks. Local configuration stage remains
+  unqualified. No live service or container mutation.
+
 ## 2026-12-10 — auxiliary schedule drain and restoration policy
 
 - Actual disposable systemd four-timer rehearsal: stop scheduling,
