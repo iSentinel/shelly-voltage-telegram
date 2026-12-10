@@ -1,3 +1,23 @@
+## 2026-12-10 — independent editor identity audit
+
+- e0e3513 full local isolated regression 2736/2736 PASS.
+  Push CI 48599817679 PASS; PR CI 48599838160 PASS after retry.
+  First PR attempt failed during required font installation because
+  its runner did not expose the Ubuntu package repositories.
+  No font or CI verification was bypassed.
+- Published v0.5.27-hw and v0.5.30-hw signed source/OCI and
+  attestations PASS; live pinned digest matches v0.5.27-hw.
+- Exact public embed checks confirm two distinct PHOTO identities.
+  Mirror creation/edit receipts refer to the newer post; SQLite
+  and pending publication refer to the older one.
+- Read-only mirror-aware status audit detects divergence, preserves
+  pending counts and never authorizes handoff. Live exit 1,
+  mirror_target_mismatch, pending_count 2, SQLite quick_check OK.
+- Networkless focused regression 74/74 PASS; quality gate PASS.
+- NEXT: full isolated regression and exact-head CI for audit change.
+  Review explicit single-writer reconciliation transaction and
+  signed release/rollback admission. Production unchanged.
+
 ## 2026-12-10 — adaptive release compatibility and mirror fence
 
 - a01b843 full networkless regression 2732/2732 PASS with required

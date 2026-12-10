@@ -52,3 +52,47 @@ operator quiescence must persist for the full transaction.
    monitor-input match requirement.
 5. Fresh backups, isolated supervised update/recovery acceptance,
    and separately authorized coordinated production activation.
+
+## Independent editor identity audit
+
+The status identity audit accepts the observed independent mirror target:
+
+```bash
+python3 scripts/telegram-status-identity-audit.py \
+  --db /path/to/status.sqlite3 --mirror-target 123 --jsonl
+```
+
+The optional argument is a bounded, positive decimal message ID. The
+audit compares it with the canonical channel status ID in the same
+read-only SQLite snapshot, retains the pending count, and refuses a
+mismatch. A matching ID is not evidence of recipient-visible delivery,
+the absence of an outstanding send, or permission to perform a handoff.
+
+Read-only field evidence on 2026-12-10 found two distinct, accessible
+public PHOTO posts. Local incident-mirror creation and edit receipts
+refer to the newer post; the stored identity and graphic pending intent
+refer to the older post. Both temporary editor timers were active.
+The updated audit returned exit 1, mirror_target_mismatch, pending_count
+2, SQLite integrity OK, and handoff_authorized=false. The journal also
+showed edit activity for both identities and a Telegram 429 marker.
+
+### Required handoff review
+
+- Retain the newer, recipient-visible monitoring post as the proposed
+  canonical target; do not assume authorization from this proposal.
+- Bind the exact old and proposed new identities to the same channel,
+  prove the remote media and review outstanding publication uncertainty.
+  Two accessible posts alone cannot settle an ambiguous send.
+- Obtain a separate owner-reviewed transaction for quiescing all
+  editors, fresh SQLite rescue, and exact guarded identity reconciliation.
+  The existing reconciler deliberately refuses a different stored ID.
+- Preserve measurement and outage history and unrelated metadata.
+  Recheck the exact current identity and pending keys under the
+  writer fence immediately before any future repair.
+- Verify one authorized editor, acknowledged delivery to the proposed
+  target and no duplicates. Any retirement or deletion of an older
+  post must be separately authorized. Never replay a pending send
+  just to resolve an uncertain outcome.
+
+No rebinding, marker deletion, message deletion, posting, timer stop
+or deployment was performed by this audit.
