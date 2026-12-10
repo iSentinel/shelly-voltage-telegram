@@ -1,3 +1,67 @@
+## 2026-12-06 — Telegram photo edit retry delay
+
+- Based on the published v0.5.29-hw source at 40b86d9. Gateway reported
+  the production bot healthy on v0.5.27-hw, with all three Shelly phases
+  offline at the time of the read-only check.
+- An editMessageMedia 429 defers both photo edits and caption fallback
+  until Telegram's retry delay expires. The bot keeps the existing photo
+  and resumes editing on the normal status cycle.
+- A rate-limited text-to-photo conversion keeps the verified text identity
+  so a later edit can still update the same message.
+- The regression test reproduces three requests with the previous code
+  and confirms one request during a simulated 125-second wait after the fix.
+- Project quality gate and full unit suite pass: 2718 passed, 1 skipped.
+- NEXT: exact-revision CI and isolated update/rollback verification before
+  changing the installed release.
+
+## 2026-12-03 — 0.5.29-hw versioned QA candidate
+
+- Exact release-line port b1eaada: CI 47090911596 4/4 PASS, including
+  unit suites, source reproducibility, Docker build and networkless imports
+  for Python 3.11/3.12/3.13 jobs.
+- Local Proxmox full suite: 2716 tests, 6 failures/43 errors; observed
+  private QA directory traversal failure for unprivileged subprocesses.
+  Do not treat that run as a PASS. Local targeted 210/210 and packaging PASS.
+- Versioned candidate updates VERSION and RELEASE_VERSION only; LIVE_VERSION
+  is unchanged. No signing, tag creation, publication or production cutover.
+- NEXT: candidate exact-head CI, signed multi-platform source/image pair
+  admission and isolated update/rollback acceptance. CT114 storage remains
+  constrained; do not prune prior evidence without an exact inventory.
+
+## 2026-12-03 — release-line pending status refresh candidate
+
+- Production 0.5.27-hw: natural recovery observed after owner reconciliation;
+  all phases online, no open outages or pending sends, no restart.
+- Port two main-based QA fixes from 609ef9b/7d8f06f onto exact
+  v0.5.28-hw source (59588e3), preserving the writer fence and version files.
+- Confirmed-photo refresh under exact-bound pending intent, recovery
+  refresh and independent read-only delivery diagnostics.
+- NEXT: release-line CI and isolated source/archive/image qualification;
+  new version, signing, release publication and deployment require
+  separate admission. Existing tag is unchanged.
+
+## 2026-11-26 — rollback-compatible 0.5.28-hw release scope
+
+- Integrate PRs #446–449 at b2aad78f8a2ce774168744d962619939d5a7685b
+  before considering #450. The signed v0.5.27-hw archive and locally
+  built candidate have identical hashes for all 28 monitor inputs
+  evaluated by the actual rollback guard.
+- Keep the monitor-input matching rule unchanged. Scheduled report
+  isolation in #450 changes app.py and is deferred to a separate
+  candidate pending a reviewed cross-version rollback contract.
+- Physical three-phase continuity: 86 samples per phase in 15 minutes,
+  maximum gap 11.1 s, readiness HTTP 200, SQLite quick_check OK.
+  This is a point-in-time observation, not a future release gate pass.
+- Verified published source/OCI pairs v0.5.26 and v0.5.27, including
+  signatures and attestations. Source-level disposable SQLite/WAL
+  compatibility through #450 passed, but is not full Docker acceptance.
+- At the #449 head, two unsigned source archives were byte-identical;
+  Ruff 0.14.2 and project quality checks passed.
+- NEXT: exact final-head CI, artifact-specific release review, signed
+  source/OCI publication, isolated real supervised update and rollback,
+  and fresh physical stability plus Telegram checks before production.
+- No production change, release signing, or rollback authorization.
+
 ## 2026-11-10T18:45:01+02:00 Gateway: 24 hourly YASNO tiles + battery windows
 
 - User requested layout resembling a colored hourly Telegram schedule:

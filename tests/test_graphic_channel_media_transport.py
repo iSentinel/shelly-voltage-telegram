@@ -10,7 +10,7 @@ import unittest
 from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import requests
 from test_app import APP, config
@@ -73,6 +73,58 @@ class GraphicChannelMediaTransportTests(unittest.TestCase):
         upload = call.kwargs["files"]["photo"]
         self.assertEqual(upload[0], "card.png")
         self.assertEqual(upload[2], "image/png")
+
+    def test_media_rate_limit_defers_retry_and_caption(self):
+        """Preserve the caption and wait for the full server retry delay."""
+
+        limited = {"error_code": 429, "parameters": {"retry_after": 125}}
+        self.response(limited, status=429)
+        request = self.bot.api_session.post
+        monitor = SimpleNamespace(telegram=self.bot)
+        sleep = patch.object(APP.time, "sleep", return_value=None)
+        self.addCleanup(sleep.stop)
+        sleeper = sleep.start()
+        with (
+            patch.object(APP.time, "monotonic", return_value=100.0),
+            self.assertRaises(RuntimeError),
+        ):
+            APP.Monitor.edit_graphic_photo(
+                monitor, 811, self.card, "Fallback", "photo"
+            )
+        request.assert_called_once()
+        with patch.object(APP.time, "monotonic", return_value=224.0):
+            with self.assertRaises(RuntimeError):
+                self.bot.edit_photo(811, self.card, "", "-100123")
+            with self.assertRaises(RuntimeError):
+                self.bot.edit_photo_caption(811, "Fallback", "-100123")
+        request.assert_called_once()
+        self.response(
+            {
+                "ok": True,
+                "result": {
+                    "message_id": 811,
+                    "chat": {"id": -100123},
+                    "photo": [{"file_id": "test-photo"}],
+                },
+            }
+        )
+        with patch.object(APP.time, "monotonic", return_value=225.0):
+            self.assertTrue(self.bot.edit_photo(811, self.card, "", "-100123"))
+        sleeper.assert_not_called()
+
+    def test_http_rate_limit_survives_malformed_json(self):
+        """Honor an HTTP 429 even when its response body cannot be parsed."""
+
+        self.response(None, status=429)
+        request = self.bot.api_session.post
+        request.return_value.json.side_effect = ValueError("invalid JSON")
+        with (
+            patch.object(APP.time, "monotonic", return_value=100.0),
+            self.assertRaises(APP.TelegramPhotoRateLimited),
+        ):
+            self.bot.edit_photo(811, self.card, "", "-100123")
+        self.assertEqual(self.bot.photo_edit_retry_at, 101.0)
+        request.assert_called_once()
 
     def test_missing_target_never_defaults_to_public_chat(self):
         """A future caller must provide a message ID and explicit chat."""
@@ -606,6 +658,32 @@ class GraphicChannelMediaTransportTests(unittest.TestCase):
         self.assertEqual(
             state["telegram_status_media_identity"], "unknown:-100123:101"
         )
+        monitor.telegram.send.assert_not_called()
+
+    def test_limited_conversion_keeps_confirmed_text_for_retry(self):
+        """A rejected photo edit leaves the confirmed text ready to retry."""
+
+        key = "telegram_status_media_identity"
+        monitor, state = self.editor_monitor(
+            {"telegram_status_message_id": "101", key: "text:-100123:101"}
+        )
+        monitor.telegram.edit_photo.side_effect = [
+            APP.TelegramPhotoRateLimited("wait"),
+            True,
+        ]
+        self.assertFalse(
+            APP.Monitor.edit_existing_status_media(
+                monitor, "Text", "Caption", self.card
+            )
+        )
+        self.assertEqual(state[key], "text:-100123:101")
+        self.assertTrue(
+            APP.Monitor.edit_existing_status_media(
+                monitor, "Text", "Caption", self.card
+            )
+        )
+        self.assertEqual(state[key], "photo:-100123:101")
+        monitor.telegram.edit_photo_caption.assert_not_called()
         monitor.telegram.send.assert_not_called()
 
     def test_existing_photo_can_update_caption_without_new_post(self):

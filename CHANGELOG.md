@@ -1,3 +1,42 @@
+## 0.5.30-hw - honor Telegram photo edit delays
+
+- Wait for the full Telegram retry interval before another photo edit or
+  caption update when Telegram rejects a media edit with HTTP 429.
+- Keep a confirmed text post eligible for conversion when the media edit
+  is deferred. Continue using the same message ID.
+
+## 0.5.29-hw - keep confirmed status current during uncertain publication
+
+- Refresh an existing confirmed photo when its exact pending-send binding
+  matches, without clearing the intent or creating a duplicate message.
+- Keep recovery status current while the unresolved rotation remains pending.
+- Expose publication reconciliation flags and last acknowledged status age
+  separately from Telegram polling and meter liveness.
+- Retain the signed supervisor, SQLite writer fence and update/rollback
+  policies from 0.5.28-hw.
+
+## 0.5.28-hw - supervised updates and release checks
+
+- Upgrade an already supervised monitor with a signed source archive
+  and pinned container image. Keep the same SQLite and writer lock.
+- Restore the previous supervised release if an update stops before
+  the new monitor can run. Resume the candidate after it can write.
+- Run the scheduled release check with a dedicated systemd identity.
+- Preserve current SQLite writes during legacy recovery and reconcile
+  the public version receipt with the installed release.
+- Retry transient CI font downloads within a fixed time limit.
+
+## 0.5.27-hw - guarded Docker startup
+
+- Keep Docker from restarting the voltage monitor before systemd checks
+  recovery state. On Docker 26.1.5 a test container with on-failure
+  started at guest boot even when systemd rejected a corrupt archive.
+- Hold the updater lock across the pending-state check and legacy service
+  startup or reload. Leave the journal and current SQLite available for
+  signed recovery when an update is pending.
+- Preserve the signed source and image publication workflow and the
+  supervised single-writer deployment path from 0.5.26-hw.
+
 ## 0.5.23-hw - signed installer/YASNO and backup-family diagnostics
 
 - Promote the exact owner-reviewed Issue #402 fixes merged through PR #409.

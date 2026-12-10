@@ -55,8 +55,10 @@ from telegram_i18n import LANGUAGES, command_descriptions, duration_text, tr
 from telegram_widget_data import slots_from_community, widget_public_data
 from telegram_widget_fallback import widget_fallback_text
 from update_info import release_notice
+from writer_fence import WriterFenceError, fenced_connect, writer_lease
 from yasno_cache import read_verified_cache as read_yasno_verified_cache
-from yasno_schedule import parse_schedule as parse_yasno_schedule
+from yasno_schedule import YasnoEmergency
+from yasno_schedule import parse_provider_state as parse_yasno_schedule
 from yasno_schedule import read_cached as read_yasno_cache
 
 
@@ -557,7 +559,7 @@ class Storage:
     def connect(self) -> sqlite3.Connection:
         """Open SQLite with WAL and a busy timeout."""
 
-        db = sqlite3.connect(self.path, timeout=10)
+        db = fenced_connect(self.path, timeout=10)
         db.execute("PRAGMA journal_mode=WAL")
         db.execute("PRAGMA busy_timeout=5000")
         return db
@@ -1526,6 +1528,10 @@ class TelegramPhotoRejected(RuntimeError):
     """Telegram explicitly rejected a photo upload without creating a post."""
 
 
+class TelegramPhotoRateLimited(RuntimeError):
+    """Telegram asked the bot to wait before another status photo edit."""
+
+
 def telegram_upload_message_id(
     payload: object, http_status: int, method: str
 ) -> int:
@@ -1560,6 +1566,7 @@ class Telegram:
         self.api_session = requests.Session()
         self.updates_session = requests.Session()
         self.api_lock = threading.Lock()
+        self.photo_edit_retry_at = 0.0
         self.silent_default = cfg.telegram_silent_default
         self.quiet_enabled = True
         self.quiet_start_hour = cfg.telegram_quiet_start_hour
@@ -1568,6 +1575,8 @@ class Telegram:
     def _post(self, method: str, payload: dict) -> dict:
         """Perform one HTTP request using the appropriate session."""
 
+        if method == "editMessageCaption":
+            self.check_photo_edit_cooldown()
         session = (
             self.updates_session
             if method == "getUpdates"
@@ -1591,7 +1600,7 @@ class Telegram:
         return data
 
     @staticmethod
-    def rate_limit_delay(data: dict) -> float:
+    def rate_limit_delay(data: dict, *, maximum: float | None = 30.0) -> float:
         """Bound a malformed Telegram 429 retry value without exceptions."""
 
         params = data.get("parameters")
@@ -1604,7 +1613,7 @@ class Telegram:
             return 1.0
         if not math.isfinite(seconds) or seconds < 0:
             return 1.0
-        return min(seconds, 30.0)
+        return seconds if maximum is None else min(seconds, maximum)
 
     def _call_with_retry(self, method: str, payload: dict) -> dict:
         """Retry only a Telegram 429 response, once, with a safe delay."""
@@ -1930,6 +1939,7 @@ class Telegram:
         )
         try:
             with self.api_lock, path.open("rb") as handle:
+                self.check_photo_edit_cooldown()
                 response = self.api_session.post(
                     f"{self.base}/editMessageMedia",
                     data={
@@ -1940,11 +1950,33 @@ class Telegram:
                     files={"photo": (path.name, handle, "image/png")},
                     timeout=30,
                 )
-            return response.json()
+                return self.photo_edit_reply(response)
         except (OSError, requests.RequestException, ValueError) as exc:
             raise RuntimeError(
                 f"Telegram media edit failed: {type(exc).__name__}"
             ) from None
+
+    def check_photo_edit_cooldown(self) -> None:
+        """Defer photo and caption requests until the photo retry is due."""
+
+        if time.monotonic() < self.photo_edit_retry_at:
+            raise TelegramPhotoRateLimited("Telegram photo edit rate limited")
+
+    def photo_edit_reply(self, response: requests.Response) -> object:
+        """Record the retry deadline from a media reply under the API lock."""
+
+        try:
+            data = response.json()
+        except ValueError:
+            if response.status_code != 429:
+                raise
+            data = None
+        details = data if isinstance(data, dict) else {}
+        if response.status_code == 429 or details.get("error_code") == 429:
+            delay = self.rate_limit_delay(details, maximum=None)
+            self.photo_edit_retry_at = time.monotonic() + delay
+            raise TelegramPhotoRateLimited("Telegram photo edit rate limited")
+        return data
 
     def delete(self, message_id: int, chat_id: str | None = None) -> None:
         """Delete one Telegram message."""
@@ -2266,8 +2298,22 @@ def recovery_banner_lines(monitor: Monitor) -> list[str]:
     ]
 
 
-def cached_yasno_preview_args() -> dict | None:
-    """Read a configured local YASNO cache; never make a network request."""
+def same_day_emergency_history(
+    data: dict, group: str, fetched_at: datetime, now: datetime
+) -> bool:
+    """Use a once-valid notice only to suppress conflicting fallback plans."""
+    if fetched_at > now:
+        return False
+    try:
+        previous = parse_yasno_schedule(data, group, fetched_at, fetched_at)
+    except (ValueError, TypeError, KeyError):
+        return False
+    current_day = now.astimezone(ZoneInfo("Europe/Kyiv")).date().isoformat()
+    return isinstance(previous, YasnoEmergency) and previous.day == current_day
+
+
+def cached_yasno_preview_args(now: float | None = None) -> dict | None:
+    """Read local YASNO; a truthy no-plan result inhibits unsafe fallback."""
 
     trusted = os.getenv("YASNO_TRUSTED_CACHE_FILE")
     path = trusted or os.getenv("YASNO_CACHE_FILE")
@@ -2277,21 +2323,33 @@ def cached_yasno_preview_args() -> dict | None:
     try:
         reader = read_yasno_verified_cache if trusted else read_yasno_cache
         data, fetched_at = reader(path)
-        result = parse_yasno_schedule(
-            data, group, datetime.now(ZoneInfo("UTC")), fetched_at
-        )
-        return {
-            "group": result.group,
-            "bars": result.bars,
-            "day": result.day,
-            "forecast_updated": result.retrieved_at,
-            "forecast_source": "yasno",
-        }
+        clock = time.time() if now is None else now
+        current = datetime.fromtimestamp(clock, ZoneInfo("UTC"))
     except (ValueError, OSError, KeyError, TypeError):
         return None
+    try:
+        result = parse_yasno_schedule(data, group, current, fetched_at)
+    except (ValueError, OSError, KeyError, TypeError):
+        if trusted and same_day_emergency_history(
+            data, group, fetched_at, current
+        ):
+            # Retain neither obsolete notice nor bars; block fallback only.
+            return {"group": group, "forecast_source": "yasno"}
+        return None
+    args = {
+        "group": result.group,
+        "day": result.day,
+        "forecast_updated": result.retrieved_at,
+        "forecast_source": "yasno",
+    }
+    if isinstance(result, YasnoEmergency):
+        args["forecast_notice"] = "emergency"
+    else:
+        args["bars"] = result.bars
+    return args
 
 
-def cached_community_preview_args() -> dict:
+def cached_community_preview_args(now: float | None = None) -> dict:
     """Use an independently labelled community cache only if valid."""
 
     path = os.getenv("COMMUNITY_OUTAGE_CACHE_FILE")
@@ -2301,7 +2359,13 @@ def cached_community_preview_args() -> dict:
         return {}
     try:
         cache = read_snapshot(path)
-        bars, day, updated = slots_from_community(cache, region, group)
+        clock = time.time() if now is None else now
+        bars, day, updated = slots_from_community(
+            cache,
+            region,
+            group,
+            now=datetime.fromtimestamp(clock, ZoneInfo("UTC")),
+        )
         return {
             "group": group,
             "bars": bars,
@@ -2324,10 +2388,13 @@ def private_widget_preview_text(monitor: Monitor) -> str:
                 phase: monitor.phase_states[phase].snapshot()
                 for phase in ("L2", "L3")
             }
-    forecast = cached_yasno_preview_args() or cached_community_preview_args()
+    clock = time.time()
+    forecast = cached_yasno_preview_args(
+        clock
+    ) or cached_community_preview_args(clock)
     return widget_fallback_text(
         widget_public_data(
-            reading, language=language, phases=phases, **forecast
+            reading, language=language, phases=phases, now=clock, **forecast
         )
     )
 
@@ -2374,13 +2441,15 @@ def private_graphic_preview_state(monitor: Monitor) -> str:
             monitor.warning_high,
             monitor.critical_high,
         )
-    forecast = cached_yasno_preview_args() or {}
+    clock = time.time()
+    forecast = cached_yasno_preview_args(clock) or {}
     return widget_public_data(
         snapshot,
         language=language,
         phases=phases or None,
         max_sample_age=max_age,
         voltage_limits=limits,
+        now=clock,
         **forecast,
     )
 
@@ -2744,6 +2813,7 @@ class Monitor:
         self.last_sent_voltage: float | None = None
         self.last_sent_connectivity: str | None = None
         self.last_telegram = 0.0
+        self.last_status_success: float | None = None
         self.last_failure_log = 0.0
         self.alert_level = "normal"
         self.low_voltage_active = False
@@ -3305,6 +3375,11 @@ class Monitor:
         chat = self.telegram.status_chat_id
         try:
             confirmed = self.telegram.edit_photo(message_id, photo, "", chat)
+        except TelegramPhotoRateLimited:
+            if kind == "text":
+                # The edit was refused or deferred. Telegram kept the text.
+                self.record_status_media_kind(message_id, kind, chat)
+            raise
         except (RuntimeError, ValueError):
             if kind != "photo":
                 raise
@@ -3458,16 +3533,21 @@ class Monitor:
             return self._update_graphic_status_locked(text)
 
     def _update_graphic_status_locked(self, text: str) -> bool:
-        """Edit only a known post; never race an uncertain publish."""
+        """Refresh a verified photo without resolving an uncertain send."""
 
         if self.legacy_confirmation_pending():
             return False
-        if (
-            self.storage.get_meta("telegram_graphic_publish_pending")
-            is not None
-        ):
-            return False
-        if not self.storage.get_meta(self.status_message_key()):
+        stored = self.storage.get_meta(self.status_message_key())
+        pending = self.storage.get_meta("telegram_graphic_publish_pending")
+        if pending is not None:
+            target = self.telegram.status_chat_id
+            if (
+                not self.valid_legacy_status_target(stored, target)
+                or pending != f"{target}:{stored}"
+                or self.status_media_kind() != "photo"
+            ):
+                return False
+        if not stored:
             return self._publish_graphic_status_locked(text, notify=False)
         with tempfile.TemporaryDirectory(prefix="shelly-status-") as folder:
             image, caption = self.graphic_status_media(text, folder)
@@ -3604,11 +3684,16 @@ class Monitor:
         ):
             return
         latest_id = self.storage.get_meta(key)
-        if latest_id:
+        if (
+            latest_id
+            and self.storage.get_meta("telegram_graphic_publish_pending")
+            is None
+        ):
             self.ensure_status_pinned(int(latest_id))
         self.last_sent_voltage = voltage
         self.last_sent_connectivity = connectivity
         self.last_telegram = time.monotonic()
+        self.last_status_success = self.last_telegram
 
     def ensure_status_pinned(self, message_id: int) -> None:
         """Pin a channel status once; failures are non-fatal."""
@@ -3733,6 +3818,14 @@ class Monitor:
         self.storage.set_meta(
             RECOVERY_ROTATION_PENDING_KEY, str(self.last_recovery_at)
         )
+        if self.storage.get_meta(
+            "telegram_graphic_publish_pending"
+        ) is not None and self.update_graphic_status(
+            multiphase_status_text(self)
+        ):
+            # Keep both intents unresolved; only the existing photo changed.
+            self.finish_voltage_status_update()
+            return
         self.last_telegram = 0.0
         self.last_sent_connectivity = None
 
@@ -4083,6 +4176,7 @@ class Monitor:
         self.last_sent_voltage = snap["voltage"]
         self.last_sent_connectivity = str(snap["connectivity"])
         self.last_telegram = time.monotonic()
+        self.last_status_success = self.last_telegram
 
     def edit_voltage_status(self, old_id: str) -> bool | None:
         """Return success, failure, or None if the message needs replacing."""
@@ -6883,6 +6977,60 @@ def telegram_poll_success_age(monitor: Monitor) -> float | None:
     return None if last is None else max(0.0, time.monotonic() - last)
 
 
+def status_delivery_snapshot(monitor: Monitor) -> dict[str, object]:
+    """Read pending flags without opening a writable database connection."""
+
+    enabled = bool(monitor.telegram.enabled)
+    last = getattr(monitor, "last_status_success", None)
+    age = None if last is None else max(0.0, time.monotonic() - last)
+    result = {
+        "enabled": enabled,
+        "graphic_pending": None,
+        "text_pending": None,
+        "reconciliation_required": None,
+        "last_success_age_seconds": age,
+    }
+    if not enabled:
+        return result
+    try:
+        uri = monitor.storage.path.resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True, timeout=0.2)) as db:
+            rows = dict(
+                db.execute(
+                    "SELECT key,value FROM meta WHERE key IN (?,?)",
+                    (
+                        "telegram_graphic_publish_pending",
+                        "telegram_legacy_text_confirm_pending",
+                    ),
+                )
+            )
+    except (sqlite3.Error, OSError, ValueError):
+        return result
+    graphic = "telegram_graphic_publish_pending" in rows
+    text = "telegram_legacy_text_confirm_pending" in rows
+    result.update(
+        graphic_pending=graphic,
+        text_pending=text,
+        reconciliation_required=graphic or text,
+    )
+    return result
+
+
+def status_delivery_metrics(monitor: Monitor) -> list[str]:
+    """Expose unknown state as NaN; never export chat or message IDs."""
+
+    state = status_delivery_snapshot(monitor)
+    lines = []
+    for key in ("graphic_pending", "text_pending", "reconciliation_required"):
+        value = state[key]
+        metric = "NaN" if value is None else str(int(value))
+        lines.append(f"shelly_telegram_status_{key} {metric}")
+    age = state["last_success_age_seconds"]
+    value = "NaN" if age is None else f"{age:.3f}"
+    lines.append(f"shelly_telegram_status_success_age_seconds {value}")
+    return lines
+
+
 def metrics_text(monitor: Monitor) -> str:
     """Render legacy-compatible and three-phase Prometheus metrics."""
     snap = phase_service_snapshot(monitor, "L1")
@@ -6906,6 +7054,7 @@ def metrics_text(monitor: Monitor) -> str:
         "shelly_telegram_consecutive_failures "
         f"{monitor.telegram_consecutive_failures}",
         f"shelly_telegram_poll_success_age_seconds {poll_age_metric}",
+        *status_delivery_metrics(monitor),
         f"shelly_maintenance_active {maintenance}",
         f"shelly_monitor_loop_age_seconds {loop_age:.3f}",
     ]
@@ -6963,6 +7112,7 @@ def service_snapshot(monitor: Monitor) -> dict[str, object]:
             monitor
         ),
     }
+    payload["telegram_status_delivery"] = status_delivery_snapshot(monitor)
     payload["maintenance"] = monitor.maintenance_active()
     return payload
 
@@ -7469,7 +7619,14 @@ def main() -> int:
     if args.command == "telegram-channel-rights":
         return telegram_channel_rights_check(cfg)
     install_signals()
-    Monitor(cfg).run()
+    try:
+        if not os.getenv("SVT_WRITER_FENCE_DIR"):
+            raise WriterFenceError("SVT_FENCE_DIR_REQUIRED")
+        with writer_lease(cfg.database_path):
+            Monitor(cfg).run()
+    except WriterFenceError as exc:
+        logger.error("Monitoring writer fenced: {}", exc)
+        return 3
     return 0
 
 
