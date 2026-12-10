@@ -1,3 +1,16 @@
+## 2026-12-10 — independent version projection QA
+
+- QA-only minimal version/digest projection, root-controlled namespace,
+  compare against prior value, independent accepted/observed pair
+  comparison, atomic replacement, fsync and canonical readback.
+  Reject unsafe metadata and mismatched observations.
+- Five root-only synthetic filesystem test groups, including an
+  already-open old file descriptor observing the complete old value.
+  This does not independently verify signatures or authorize rollout.
+- NEXT: bind the projection and checker configuration to the reviewed
+  operator lifecycle. No production metadata or unit changes.
+  Local configuration qualification and incident 1819 remain open.
+
 ## 2026-12-10 — release checker metadata fallback and trust boundary
 
 - Actual disposable systemd DynamicUser with exact signed 0.5.29
