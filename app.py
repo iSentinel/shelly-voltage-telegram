@@ -4,12 +4,17 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import hmac
+import io
 import json
 import math
 import os
+import re
 import secrets
 import signal
 import sqlite3
+import stat
 import sys
 import tempfile
 import threading
@@ -25,6 +30,7 @@ import requests
 from loguru import logger
 from requests.auth import HTTPDigestAuth
 
+import adaptive_status
 from advanced_features import (
     backup_health,
     chart_png,
@@ -50,6 +56,7 @@ from notification_features import (
 )
 from outage_data_ua import read_snapshot
 from telegram_card_png import render_card_png
+from telegram_card_v5 import phase_measurements
 from telegram_channel_yasno import append_yasno_forecast
 from telegram_i18n import LANGUAGES, command_descriptions, duration_text, tr
 from telegram_widget_data import slots_from_community, widget_public_data
@@ -1528,6 +1535,40 @@ class TelegramPhotoRejected(RuntimeError):
     """Telegram explicitly rejected a photo upload without creating a post."""
 
 
+class TelegramMediaRateLimited(RuntimeError):
+    """A media edit is in a server-directed cooldown."""
+
+
+def media_retry_delay(payload):
+    """Respect finite server delay without the generic 30-second cap."""
+    params = payload.get("parameters") if isinstance(payload, dict) else None
+    delay = params.get("retry_after") if isinstance(params, dict) else None
+    if type(delay) not in (int, float):
+        return 60.0
+    try:
+        seconds = float(delay)
+    except (OverflowError, ValueError):
+        return 60.0
+    return max(60.0, seconds) if math.isfinite(seconds) else 60.0
+
+
+def checked_media_edit_response(payload: object, status: int) -> dict:
+    """Require coherent HTTP and JSON outcomes for an existing photo edit."""
+
+    if not isinstance(payload, dict) or type(status) is not int:
+        raise RuntimeError("Telegram media edit invalid response")
+    if status == 200 and payload.get("ok") is True:
+        return payload
+    if (
+        status == 400
+        and payload.get("ok") is False
+        and type(payload.get("error_code")) is int
+        and payload["error_code"] == 400
+    ):
+        return payload
+    raise RuntimeError("Telegram media edit unconfirmed HTTP response")
+
+
 def telegram_upload_message_id(
     payload: object, http_status: int, method: str
 ) -> int:
@@ -1548,6 +1589,85 @@ def telegram_upload_message_id(
     raise RuntimeError(detail)
 
 
+class NativeMediaReceipt:
+    """One-shot private observation, never an external acceptance authority."""
+
+    def __init__(self, key, target, nonce, invocation, deadline_ns):
+        """Arm one exact target inside a bounded monotonic interval."""
+        message, chat = target
+        if (
+            not isinstance(key, bytes)
+            or len(key) != 32
+            or type(message) is not int
+            or message <= 0
+            or not isinstance(chat, str)
+            or not re.fullmatch(r"-?[1-9][0-9]{0,18}", chat)
+            or not isinstance(nonce, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", nonce)
+            or nonce == "0" * 64
+            or not isinstance(invocation, str)
+            or not re.fullmatch(r"[a-f0-9]{32}", invocation)
+            or invocation == "0" * 32
+            or type(deadline_ns) is not int
+            or not 0 < deadline_ns - time.monotonic_ns() <= 120_000_000_000
+        ):
+            raise ValueError("invalid native receipt context")
+        self._target = target
+        self._nonce = nonce
+        self._invocation = invocation
+        self._deadline = deadline_ns
+        self._chat_binding = hmac.new(
+            key, b"svt-chat-v1:" + chat.encode(), hashlib.sha256
+        ).hexdigest()
+        self._instance = secrets.token_hex(16)
+        self._used = False
+        self._receipt = None
+
+    def begin(self, message, chat):
+        """Consume a matching attempt before any transport action."""
+        if self._used or (message, chat) != self._target:
+            return False
+        self._used = True
+        return time.monotonic_ns() <= self._deadline
+
+    def confirm(self, media):
+        """Record only a confirmed edit from the serialized transport."""
+        now = time.monotonic_ns()
+        if now > self._deadline:
+            return
+        self._receipt = dict(
+            method="editMessageMedia",
+            message_id=self._target[0],
+            chat_binding=self._chat_binding,
+            invocation=self._invocation,
+            nonce=self._nonce,
+            instance=self._instance,
+            http_status=200,
+            ok=True,
+            observed_ns=now,
+            media_sha256=hashlib.sha256(media).hexdigest(),
+        )
+
+    def take(self):
+        """Consume the private receipt exactly once."""
+        receipt, self._receipt = self._receipt, None
+        return receipt
+
+
+def read_edit_media(path):
+    """Read bounded immutable upload bytes without following symlinks."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as handle:
+        if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+            raise ValueError("invalid media file")
+        raw = handle.read(10_000_001)
+    if not 8 < len(raw) <= 10_000_000 or not raw.startswith(
+        bytes.fromhex("89504e470d0a1a0a")
+    ):
+        raise ValueError("invalid media bytes")
+    return raw
+
+
 class Telegram:
     """Small Telegram Bot API client with isolated long polling."""
 
@@ -1562,10 +1682,28 @@ class Telegram:
         self.api_session = requests.Session()
         self.updates_session = requests.Session()
         self.api_lock = threading.Lock()
+        self._native_receipt = None
+        self._media_edit_blocked_until = 0.0
         self.silent_default = cfg.telegram_silent_default
         self.quiet_enabled = True
         self.quiet_start_hour = cfg.telegram_quiet_start_hour
         self.quiet_end_hour = cfg.telegram_quiet_end_hour
+
+    def arm_native_receipt(self, key, target, nonce, invocation, deadline_ns):
+        """Arm an in-process observer once; no public endpoint or config."""
+        with self.api_lock:
+            if self._native_receipt is not None:
+                raise ValueError("native receipt already armed")
+            self._native_receipt = NativeMediaReceipt(
+                key, target, nonce, invocation, deadline_ns
+            )
+
+    def take_native_receipt(self):
+        """Read one private observation under the same transport lock."""
+        with self.api_lock:
+            if self._native_receipt is None:
+                return None
+            return self._native_receipt.take()
 
     def _post(self, method: str, payload: dict) -> dict:
         """Perform one HTTP request using the appropriate session."""
@@ -1843,13 +1981,19 @@ class Telegram:
         ):
             raise RuntimeError("Telegram returned unexpected edited message")
         chat = result.get("chat")
-        if not isinstance(chat, dict) or str(chat.get("id")) != chat_id:
+        if (
+            not isinstance(chat, dict)
+            or type(chat.get("id")) is not int
+            or str(chat["id"]) != chat_id
+        ):
             raise RuntimeError("Telegram returned unexpected edited chat")
         photos = result.get("photo")
         if not isinstance(photos, list) or not photos:
             raise RuntimeError("Telegram did not confirm photo media")
         if not any(
-            isinstance(photo, dict) and photo.get("file_id")
+            isinstance(photo, dict)
+            and isinstance(photo.get("file_id"), str)
+            and bool(photo["file_id"])
             for photo in photos
         ):
             raise RuntimeError("Telegram returned invalid photo media")
@@ -1924,29 +2068,69 @@ class Telegram:
     def _edit_photo_payload(
         self, message_id: int, path: Path, caption: str, chat_id: str
     ) -> object:
-        """Upload multipart media to an explicit, already-owned message."""
+        """Upload exact bytes and optionally capture a verified receipt."""
 
         media = json.dumps(
             {"type": "photo", "media": "attach://photo", "caption": caption},
             ensure_ascii=False,
         )
         try:
-            with self.api_lock, path.open("rb") as handle:
-                response = self.api_session.post(
-                    f"{self.base}/editMessageMedia",
-                    data={
-                        "chat_id": chat_id,
-                        "message_id": str(message_id),
-                        "media": media,
-                    },
-                    files={"photo": (path.name, handle, "image/png")},
-                    timeout=30,
+            with self.api_lock:
+                if time.monotonic() < getattr(
+                    self, "_media_edit_blocked_until", 0.0
+                ):
+                    raise TelegramMediaRateLimited(
+                        "Telegram media edit cooldown"
+                    )
+                observer = self._native_receipt
+                armed = observer is not None and observer.begin(
+                    message_id, chat_id
                 )
-            return response.json()
+                raw = read_edit_media(path)
+                response = self._post_edit_bytes(
+                    path.name, raw, media, message_id, chat_id
+                )
+                payload = self._checked_media_response(response)
+                if payload.get("ok") is True:
+                    self.validate_edited_photo_receipt(
+                        payload.get("result"), message_id, chat_id, caption
+                    )
+                    if armed:
+                        observer.confirm(raw)
+                return payload
         except (OSError, requests.RequestException, ValueError) as exc:
             raise RuntimeError(
                 f"Telegram media edit failed: {type(exc).__name__}"
             ) from None
+
+    def _checked_media_response(self, response):
+        """Remember HTTP 429 before propagating a redacted typed failure."""
+        if response.status_code == 429:
+            try:
+                payload = response.json()
+            except ValueError:
+                payload = None
+            self._media_edit_blocked_until = (
+                time.monotonic() + media_retry_delay(payload)
+            )
+            raise TelegramMediaRateLimited("Telegram media edit rate limited")
+        return checked_media_edit_response(
+            response.json(), response.status_code
+        )
+
+    def _post_edit_bytes(self, name, raw, media, message_id, chat_id):
+        """Send one immutable byte buffer under the caller's API lock."""
+        with io.BytesIO(raw) as handle:
+            return self.api_session.post(
+                f"{self.base}/editMessageMedia",
+                data={
+                    "chat_id": chat_id,
+                    "message_id": str(message_id),
+                    "media": media,
+                },
+                files={"photo": (name, handle, "image/png")},
+                timeout=30,
+            )
 
     def delete(self, message_id: int, chat_id: str | None = None) -> None:
         """Delete one Telegram message."""
@@ -3345,6 +3529,8 @@ class Monitor:
         chat = self.telegram.status_chat_id
         try:
             confirmed = self.telegram.edit_photo(message_id, photo, "", chat)
+        except TelegramMediaRateLimited:
+            raise
         except (RuntimeError, ValueError):
             if kind != "photo":
                 raise
@@ -3625,10 +3811,111 @@ class Monitor:
             logger.warning("Telegram status recreation failed: {}", exc)
             return False
 
+    def adaptive_periodic_target(self):
+        """Allow only a verified existing three-phase v5 photo."""
+        if (
+            self.meter_type != "pro3em"
+            or os.getenv("TELEGRAM_GRAPHIC_STYLE") != "v5"
+            or not self.graphic_channel_opted_in()
+            or self.legacy_confirmation_pending()
+        ):
+            return None
+        stored = self.storage.get_meta(self.status_message_key())
+        chat = self.telegram.status_chat_id
+        if (
+            not self.valid_legacy_status_target(stored, chat)
+            or self.status_media_kind() != "photo"
+        ):
+            return None
+        pending = self.storage.get_meta("telegram_graphic_publish_pending")
+        if pending is not None and pending != f"{chat}:{stored}":
+            return None
+        if pending is None and self.storage.get_meta(
+            RECOVERY_ROTATION_PENDING_KEY
+        ):
+            return None
+        return int(stored), chat
+
+    def adaptive_schedule(self, target):
+        """Reset the comparison baseline after a different status action."""
+        state = getattr(self, "_adaptive_state", adaptive_status.empty())
+        if (
+            getattr(self, "_adaptive_target", None) != target
+            or state["last"] != self.last_status_success
+        ):
+            state = dict(
+                adaptive_status.empty(), blocked_until=state["blocked_until"]
+            )
+        self._adaptive_state = state
+        self._adaptive_target = target
+        return state
+
+    def adaptive_periodic_photo(self):
+        """Serialize only opt-in periodic edits; never create a new post."""
+        with self.config_lock, self.status_publish_lock:
+            target = self.adaptive_periodic_target()
+            if target is None:
+                return False
+            state = self.adaptive_schedule(target)
+            now = time.monotonic()
+            last = self.last_status_success
+            if (
+                now < state["blocked_until"]
+                or now < self.telegram._media_edit_blocked_until
+                or (
+                    last is not None
+                    and now - last
+                    < max(10, self.cfg.telegram_min_edit_interval)
+                )
+            ):
+                return True
+            try:
+                self.adaptive_edit_due(target, state, now)
+            except Exception as exc:
+                self._adaptive_state = adaptive_status.failed(
+                    state, time.monotonic()
+                )
+                logger.warning("Adaptive photo edit: {}", type(exc).__name__)
+            return True
+
+    def adaptive_edit_due(self, target, state, now):
+        """Schedule against exactly the same snapshot that will be rendered."""
+        card = json.loads(private_graphic_preview_state(self))
+        clock = time.time()
+        sample = adaptive_status.card_sample(phase_measurements(card, clock))
+        due, _ = adaptive_status.decide(state, sample, now)
+        if not due:
+            return
+        with tempfile.TemporaryDirectory(prefix="shelly-adaptive-") as folder:
+            image = Path(folder) / "status.png"
+            report = render_card_png(card, image, now=clock)
+            statuses = {phase: value[0] for phase, value in sample.items()}
+            if report.get("phases") != statuses:
+                raise ValueError("adaptive renderer phase mismatch")
+            current = adaptive_status.card_sample(
+                phase_measurements(card, time.time())
+            )
+            if current != sample or self.adaptive_periodic_target() != target:
+                raise ValueError("adaptive snapshot or target changed")
+            if (
+                self.telegram.edit_photo(target[0], image, "", target[1])
+                is not True
+            ):
+                raise ValueError("adaptive photo not confirmed")
+        self.finish_voltage_status_update()
+        self._adaptive_state = adaptive_status.confirmed(
+            sample, self.last_status_success
+        )
+
     def update_status(self) -> None:
         """Create or edit the stable Telegram message."""
 
         if not self.telegram.enabled:
+            return
+        if (
+            os.getenv("TELEGRAM_ADAPTIVE_STATUS_ENABLED") == "1"
+            and self.adaptive_periodic_photo()
+        ):
             return
         snap = self.state.snapshot()
         voltage = None if snap["voltage"] is None else float(snap["voltage"])

@@ -1,3 +1,829 @@
+## 2026-12-10 — native adaptive status and media cooldown
+
+- Live mirror 1827 observed after adaptive activation: 22 confirmed
+  edits (1 initial, 2 stable heartbeat, 19 voltage-medium), 43
+  skipped updates (39 stable and 4 voltage-medium). Both incident
+  timers active, production healthy, zero restarts. No actual 429
+  or rapid >=5 V transition observed in that sample.
+- Source transport now handles HTTP 429 even with malformed JSON,
+  remembers a monotonic media-edit cooldown under the API lock,
+  respects the finite retry_after without the generic 30 s cap
+  (60 s floor), and rejects immediate caption fallback. Three
+  added native receipt tests. Initial SIM117 lint failure fixed;
+  full quality.sh and 67 targeted tests PASS, Gateway job
+  job_01M9GAHCRY00EXA4T1NAMQYM7Q. Atomic code commit
+  b040194a080c0fbc0c93c957c5db4781b3112d5f.
+- Moved the shared adaptive policy to adaptive_status.py; old
+  scripts/adaptive-mirror-policy.py remains a compatibility loader,
+  not a standalone policy payload. Existing live overlay unchanged.
+  Native opt-in TELEGRAM_ADAPTIVE_STATUS_ENABLED=0 by default;
+  requires Pro3EM, v5, both graphic gates, exact existing photo
+  binding and compatible pending intent. When no graphic pending
+  but recovery rotation is pending, the previous path is retained.
+  Under config/status publication locks, compare renderer phase
+  snapshot with last confirmed edit; no render on stable skip,
+  recheck snapshot freshness/target before upload. Exact photo
+  edit True alone advances baseline; no caption fallback, pin,
+  create, delete or intent mutation in this adaptive branch.
+  Minimum configured edit interval is still respected (10 s
+  floor); poll cadence constrains realized latency.
+- Three native integration tests use actual Monitor.update_status,
+  disposable SQLite, actual PNG renderer, synthetic phase samples
+  and mocked edit transport. Secondary changes, stable skips,
+  failure/backoff, foreign pending and recovery routing covered.
+  First maintainability failure (42-line test setUp) corrected.
+  111 targeted tests and full quality.sh PASS, job
+  job_01M9GAYCFC00G2AMK4VJ1C3EY8. Atomic nine-file commit
+  6b5ee3ae1a761a990004160ed7554887d247e68b; all Git blobs match
+  tested bytes, module included in release and quality manifests.
+- Exact published checkout job job_01M9GB36A300TGAJC2ZFECWX3S:
+  full quality gate PASS (400 files), 203 supervised, 7 policy,
+  3 native adaptive, 34 graphic lifecycle, 11 receipt, 56 media
+  transport tests PASS (314 total). Release reproducibility,
+  private path exclusion and invalid-input rejection PASS.
+  Disposable archives, checkout and containers cleaned. No release
+  tag/image publication or production startup/config mutation.
+  Production v0.5.27-hw healthy restart=0, both incident timers
+  active, CT114 stopped.
+- NEXT: qualify concurrent periodic/event updates, cooldown across
+  target changes, stale/zero phase boundaries and exact multipart
+  with the native adaptive branch; then integrate into the actual
+  observer lifecycle, reconcile canonical 1807 vs mirror 1827
+  under reviewed admission, and prepare a distinct signed release.
+  Full monitor startup and persistent production cutover remain
+  unqualified. Adaptive branch is source-only, not enabled live.
+  No automatic rebind, new post or change to existing timers.
+
+## 2026-12-10 — adaptive refresh for monitored mirror 1827
+
+- Added scripts/adaptive-mirror-policy.py and seven deterministic
+  tests. Compare each of L1/L2/L3 to the last confirmed delivery
+  (not last poll); phase/quality transition or >=5 V uses 10 s,
+  >=2 V uses 15 s, otherwise 60 s. Zero voltage is accepted as a
+  measured value; invalid/nonfinite and non-online voltage rejected.
+  Confirmed edit alone advances the baseline; generic failure pauses
+  30 s and Telegram 429 respects retry_after with a 60 s floor.
+  Ruff 0.14.2 full quality gate PASS (398 files); 7/7 tests PASS,
+  Gateway job job_01M9G9EMDA00AMJ5KX11D6FNPM, code HEAD
+  790921c068efbc2ec8abca5c248581adb295feed.
+- Owner requested adaptive operation. Prepared a separate edit-only
+  runtime overlay for message 1827 under /run/svt-incident-mirror,
+  using the published policy, root-private atomic state, existing
+  exact-container/update-marker and read-only canonical guards.
+  Shared monotonic clock namespace verified. No send/delete/rebind,
+  no changes to canonical 1807 or its 60 s timer, pinned 1734,
+  installed source, signed images or live SQLite metadata.
+  Dry run passed (all phases online, forecast visible).
+- Drained only the mirror timer, retained previous edit wrapper and
+  timer for manual restoration, installed 10 s OnUnitInactiveSec
+  and verified systemd unit. First actual adaptive edit 1827
+  confirmed at 17:35:49 Kyiv, with confirmed baseline and no
+  backoff, job job_01M9G9GNCF00WEZAPZ56J4SAQ1.
+  Actual stable skips at 17:36:02, :15, :28, :41; stable heartbeat
+  edit confirmed at 17:36:56; further stable skips at 17:37:08
+  and :21. Actual check cadence about 13 s including process
+  overhead, stable edit interval 67 s. Fast/medium, phase change,
+  zero voltage and backoff covered by unit tests, not yet observed
+  as live rapid-change/429 events. No imposed voltage changes.
+  Both incident timers active, Production healthy restart=0.
+- Runtime-only temporary mirror persists neither reboot nor
+  container replacement; policy is versioned, runtime integration
+  is not a new signed build. NEXT integrate policy into native
+  monitor, qualify rate-limited transport and concurrent scheduling,
+  then persistent signed deployment after existing lifecycle gates.
+  New push/PR CI still running at check. Keep both incident editors
+  drained during any future reviewed cutover.
+
+## 2026-12-10 — owner-requested replacement of standalone message 1819
+
+- Owner explicitly requested deletion of the obsolete standalone
+  snapshot 1819 and creation of a working monitored replacement.
+  Read-only preflight verified configured channel username, bot
+  administrator post/edit/delete rights, canonical PHOTO 1807,
+  matching pending intent and separate pinned message 1734.
+- Prepared a separate temporary runtime-only mirror under
+  /run/svt-incident-mirror. Reused the existing bridge's canonical
+  binding, read-only metadata, voltage thresholds, phase freshness,
+  forecast rendering and exact container/pending-update guards.
+  Dry-run PASS: all three phases online and forecast visible.
+- One silent sendPhoto confirmed HTTP 200, new message 1827;
+  initial strict editMessageMedia confirmed on that exact ID,
+  job job_01M9G8ER7Z004R0VFEKADYMT31. No automatic send retry.
+  Runtime-only shelly-incident-mirror.timer starts an edit-only
+  service every 60 seconds; first actual timer edit confirmed at
+  17:18:00 Europe/Kyiv, job job_01M9G8G7N300T314B0F31KTABC.
+- After confirmed scheduled update, one exact deleteMessage of
+  obsolete 1819 returned HTTP 200/result true, job
+  job_01M9G8HPK9008ZS7QYWREAV1ZH. Canonical 1807, pending metadata
+  and pinned 1734 unchanged; both incident timers active;
+  Production 0.5.27-hw healthy, zero restarts.
+- Replacement link: https://t.me/svitlobot_yordanska_7/1827.
+  Standalone 1819 incident resolved by the temporary monitored
+  replacement, not by native production delivery/cutover.
+  The mirror is runtime-only, not persistent through reboot,
+  skips if container identity or update markers change, and
+  never rebinds SQLite or sends replacement posts periodically.
+  Both incident-photo-refresh and incident-mirror timers must
+  be stopped/drained for future reviewed cutover. The separate
+  native monitor integration, signed release and production
+  operator qualification remain open.
+
+## 2026-12-10 — readiness and private receipt separation regression
+
+- Checkpoint 3215df03f0e31e3912fb917812210b603ce9c93e push CI
+  48527471405 and PR CI 48527490803 both SUCCESS; prior formatting
+  CI failure resolved. Production observed healthy, zero restarts,
+  v0.5.27-hw, CT114 stopped.
+- Reviewed readiness, public service snapshot and private native
+  receipt paths. Added two regressions to test_native_media_receipt.py:
+  fresh samples for all Pro3EM phases can satisfy meter readiness
+  without any native receipt; a successful synthetic media edit
+  cannot satisfy missing-phase readiness or clear pending intent,
+  and public readiness/health/delivery metrics neither disclose nor
+  consume private receipt identity fields. No application code change.
+- Pinned full quality.sh PASS and eight native receipt tests PASS
+  in network-disabled disposable image with readonly source overlay.
+  Gateway job job_01M9G7K3WV00WEAX8WGR51CT8T. Published test commit
+  33a8f1c25423625184ef140579f221aeaf526649, blob
+  15d2c6a0554ebbeb9738a34adb099f17c9ead22f matches tested file.
+- Exact published checkout job job_01M9G7NE2000X1SK0H2BQGV74S:
+  full quality.sh PASS (396 files), 203 supervised, 8 native receipt,
+  87 readiness-pattern and 5 status delivery health tests PASS
+  (303 tests in these four distinct suites). Temporary checkout and
+  containers removed. Synthetic meter states and Telegram reply,
+  actual SQLite fixture and app functions; no actual Telegram calls
+  or live database mutation.
+- NEXT: Actual Monitor Lifecycle Integration remains open. Separate
+  meter readiness, writer ownership and native delivery are not
+  substitutes for joint native acceptance. The previously blocked
+  integration operation was not repeated. Distinct signed release,
+  production operator and incident 1819 remain outstanding.
+  No changes to production or signed tags. New checkpoint CI pending.
+
+## 2026-12-10 — CI formatting correction and writer-fence regression
+
+- Previous checkpoint da214d9 failed GitHub push CI 48526128194,
+  Python 3.13 job 149081279924, Code quality step. Exact log:
+  Ruff 0.14.2 would reformat tests/test_supervised_proof_crash_qa.py.
+  Other Python matrix jobs were cancelled. Prior local checks omitted
+  the formatting check; no functional failure established by that CI.
+- Applied only pinned Ruff formatting, no test semantics changed.
+  Commit dd110110029ab0fd300e69d56904150d2ed4b08e, blob
+  b411f704b74b66b23368a9756117ba3150d2d3e3. Full scripts/quality.sh
+  (format, lint, maintainability) PASS, 203 supervised tests PASS,
+  Gateway job job_01M9FRETXD00YDJDJDM0AW2JFE.
+  Use the complete quality.sh gate before future publication.
+- Independently reran exact published checkout: full quality.sh PASS
+  (396 files formatted), 203 supervised tests PASS, plus 31 existing
+  *fence* tests PASS in isolated network-disabled signed runtime
+  dependencies with readonly source overlay, user 10001 and
+  disposable tmpfs. Includes actual Storage phase batch and metadata
+  writes, independent cooperative owner denial, pending marker versus
+  active transaction, SIGKILL owner release with intact committed
+  triplet, WAL replacement hold, linked-path rejection, and rescue
+  parity. Gateway job job_01M9FRHTY4008X2B9MJA1Z48QT PASS,
+  234 tests across these two disjoint suites. Temporary clone and
+  container removed. No live SQLite or Telegram access.
+- This is existing fence regression, not newly implemented monitor
+  startup or cross-container lifecycle acceptance. Cooperative flock
+  does not itself exclude arbitrary writers ignoring the protocol.
+  Previous blocked monitor refactor was not repeated. Actual Monitor
+  Lifecycle Integration remains open, as do full readiness, distinct
+  signed release, production operator and incident 1819.
+  Production v0.5.27-hw healthy, zero restarts, CT114 stopped.
+  No production changes. New CI must be verified independently.
+
+## 2026-12-10 — schema-two crash regression; monitor integration pending
+
+- Reviewed actual monitor media path and existing writer_fence
+  implementation. Experimental disposable integration draft combined
+  explicit reviewed receipt instance, Monitor.edit_existing_status_media,
+  SQLite backup, a competing cooperative writer and the existing
+  cross-container observer/held-lock lifecycle. It was NOT published.
+  Ruff PASS, whole maintainability FAIL: overlong lifecycle finish,
+  launcher and integration main functions, plus two long digest lines.
+  Gateway job job_01M9FR0JKW004X4MYXNG2AJFFG. The attempted follow-up
+  refactor was blocked by the tool; no actual monitor lifecycle or
+  writer-contention run was reached. Temporary checkout cleanup via
+  trap. Do not interpret this draft as readiness or sole-writer proof.
+- Independently extended existing proof crash tests to exercise actual
+  forked interruption immediately before and after publishing the
+  schema-two verified journal. Before publication the canonical
+  schema-one candidate-may-have-run and orphan proof remain; after
+  publication the exact schema-two proof digest is present, but
+  recovery remains denied without fresh requalification. Missing
+  proof remains a hold condition. This is process-interruption QA,
+  not physical power-loss durability testing.
+- 203 supervised tests PASS, Ruff and full maintainability PASS,
+  Gateway job job_01M9FR4544004EP59BDDWBSMZZ. Published test commit
+  5cd62a01fd2d330acfe83f9454070640334750b3, blob
+  ac75a627da81cb2ecdad92200b0c19ea45fd3765 matches tested bytes.
+  Exact checkout job job_01M9FR57ZR00FF9WCX0R0YBB9D PASS.
+- NEXT: Actual Monitor Lifecycle Integration remains open. Qualify
+  actual application startup, cooperative writer ownership and
+  readiness in a disposable environment, then integrate verified
+  cross-container proof under continuous gates. Separate signed
+  release and reviewed production admission remain required.
+  Prior push CI 48524429682 SUCCESS. Production 0.5.27-hw healthy,
+  zero restarts; CT114 stopped. No production or Telegram changes.
+  Incident 1819 remains unresolved.
+
+## 2026-12-10 — cross-container native receipt and journal proof binding
+
+- Added supervised-cross-container-qa.py and a dedicated networkless
+  QA worker. Root-controlled disposable directories, UID 10001
+  socket permissions, two exact readonly binds, fixed launcher
+  profile, retained launcher/worker pidfds. External observer checks
+  actual Docker PID 1, systemd invocation, connected SO_PEERCRED
+  and per-message SCM_CREDENTIALS, fresh challenge/nonce, bootstrap
+  instance and common time namespace. Worker uses actual renderer,
+  Requests multipart serialization and NativeMediaReceipt; synthetic
+  Telegram response only. No live bot credentials or Telegram traffic.
+- Three new tests, 198 supervised PASS, pinned Ruff/maintainability
+  PASS after import and function refactor. Job
+  job_01M9FQAYCA00W3HB0BQAP2FTBZ. Actual CT110 isolated cross-container
+  rehearsal PASS job job_01M9FQCQ3X001NNB43EABBNWRE, atomic commit
+  a0397ddaba270d7002b7ce956886cc07fc91436c.
+- Implemented next stage: journal schema 2 for verified IPC
+  transactions binds exact SHA256 of fsynced native-receipt-proof.
+  Legacy phase records remain readable; IPC auxiliary guard requires
+  schema 2 and the retained in-memory digest, rechecks canonical
+  proof before/after each auxiliary action. Crash assessment detects
+  mismatched proof; matching digest never authorizes recovery.
+  Three added test methods (201 supervised total), including
+  auxiliary proof drift, exact schema-two binding and illegal
+  preboot proof digest. Ruff and whole maintainability PASS job
+  job_01M9FQG2900081TN0YG0BFSD0E. Atomic six-file commit
+  b4e876f30b5977eaec3c6def34e8a704383bb0bc; readback matches tested bytes.
+- Exact published checkout job job_01M9FQJR810001RVMG94KXEE0N:
+  201 tests and maintainability PASS, repeated actual isolated
+  cross-container receipt PASS, invocation
+  ae66e915979144a4ab9e88945ab97ea9, worker PID 807662,
+  media SHA256 f0893dd96b3bd1165a82426868b0de9e02813a0a014673ef54a0a7f5d70c4be9.
+  Retained pidfd rejects stopped worker; disposable container,
+  socket and temporary checkout removed. Previous push/PR CI PASS.
+- NEXT: integrate actual cross-container collector into held-lock
+  transaction and actual monitor startup, qualify sole writer and
+  readiness on copied database, plus fresh boot-bound proof and
+  schema-two interruption qualification. Current cross-container
+  bootstrap instance is observed from the exact QA worker, not
+  independently presealed; source overlay over signed dependencies,
+  not a newly signed image. Actual cross-container and sealed
+  lifecycle were tested separately, not a single native production
+  cutover. Distinct signed release and owner-reviewed production
+  admission remain mandatory. Production 0.5.27-hw healthy,
+  zero restarts; CT114 stopped; incident 1819 unresolved.
+
+## 2026-12-10 — actual supervisor binding and proof crash assessment
+
+- Added supervised-supervisor-binding-qa.py: exact disposable systemd
+  MainPID/InvocationID/control group and Docker CLI argv, pinned
+  image/container identity, container PID 1 mapping, cgroup with
+  full container ID, UID/GID 10001, no effective capabilities,
+  NoNewPrivs and distinct PID namespaces with shared time namespace.
+  Retain kernel pidfds for both processes; reobserve full mapping
+  and reject either original process exit.
+- Five new tests, 190 supervised PASS, Ruff and whole maintainability
+  PASS, Gateway job job_01M9FPR0BF00R7RV01MFB8VNEP.
+  Actual isolated signed-image sleep probe CT110, exact checkout
+  aaf197d35e345e19923c4a6292f9df5ddbb9ed25:
+  invocation fb04d759bd71449d8396973a65f25e24,
+  container 65b65f8554b37a59ef6253b20c1b24704aba1e2beca189239c1c56cc1477409b,
+  launcher PID 806225, worker PID 806278, same time namespace.
+  Actual retained pidfd rejected after disposable service stop;
+  container removed. Job job_01M9FPT8MQ00Z1ZEJ2RV5JAB2Z PASS.
+  Probe only, no actual app receipt across Docker namespaces.
+- Started and implemented next QA stage: read-only
+  supervised-proof-crash-qa.py and five tests, including four
+  actual forked process interruptions at proof and journal
+  before/after-publication boundaries. Orphan proof cannot authorize
+  continuation; verified with missing or independently unconfirmed
+  proof requires review; even matching externally retained digest
+  requires fresh requalification. Invalid proof links rejected.
+  No automatic auxiliary resume, rollback or production authority.
+  This tests process death, not power loss or filesystem durability
+  under power loss. Journal schema still does not bind proof digest;
+  no crash-recovery authority or real live recovery integration.
+- 195 supervised tests PASS, Ruff and maintainability PASS,
+  job job_01M9FPWVYT006HXD2NBRNK2XB2; exact checkout
+  5702654e13c8b5edfda9955fd8f87315c12ca65c, job
+  job_01M9FPY93T004PW3BV1557QRZ7 PASS, temporary files removed.
+- NEXT: bind actual observer transport to retained supervisor
+  identity across container boundary and independently qualify
+  fresh instance, real monitor readiness/sole writer. Design
+  durable journal/proof digest binding before any recovery
+  authority. Distinct signed version and production admission
+  remain outstanding. Previous push/PR CI PASS; Production
+  0.5.27-hw healthy, zero restarts, CT114 stopped. No actual
+  Telegram actions or signed release changes; incident 1819 open.
+
+## 2026-12-10 — sealed IPC receipt provenance
+
+- Added explicit sqlite-ipc-v2 disposable mode, retaining legacy
+  sqlite-transport-v1 only for its prior QA coverage. Sealed nonce
+  and instance required before switch; no existing proof permitted.
+  Actual IPC packet is consumed by the receiver, not supplied as an
+  adapter delivery dictionary. Runtime/peer association is still
+  a controlled QA mapping, not actual production supervisor proof.
+- Preserve validated delivery, reviewed attempt, PID/UID/GID,
+  process start tick and time namespace, container/invocation,
+  retained history and monotonic interval in private canonical
+  native-receipt-proof.json tied to token and reviewed plan SHA.
+  Atomic create/fsync/readback before verified; recheck proof bytes,
+  live peer and continuous transaction boundary at journal publication.
+  A failed post-switch attempt remains forward-only; an orphan proof
+  is not a verified journal and must not authorize resumption.
+- Three new test methods: real subprocess SCM_CREDENTIALS with both
+  actual fixture locks, seven fault subcases (wrong nonce, wrong
+  peer, peer death, late death, history loss, late intent drift,
+  runtime drift), direct pre-publication proof tamper rejection.
+  Synthetic packet/monitor identity, real SQLite and filesystem.
+  185 supervised tests PASS; Ruff and whole maintainability PASS
+  after shortening two docstrings and hardening publication boundary.
+  Gateway job job_01M9FPEWCE009N0JVB99XRQCJG.
+- Atomic code commit 4092156ceef505cb160d63f483cb4512d70afb30,
+  all four files verified byte-identical to tested output.
+  Exact published checkout job job_01M9FPHE780069P3ZDWN8W26AV:
+  185 tests PASS, quality PASS, disposable clones and child
+  processes cleaned; previous push/PR CI PASS.
+- NEXT: actual isolated launcher binding to systemd/Docker process,
+  independently prove candidate instance and fresh invocation,
+  qualify monitor readiness and sole writer. Need crash/recovery
+  qualification of proof/journal pair and distinct signed version.
+  No production startup integration, service changes, Telegram
+  actions or tag mutation. Production 0.5.27-hw healthy with
+  zero restarts; CT114 stopped; incident 1819 unresolved.
+
+## 2026-12-10 — private one-shot receipt channel QA
+
+- Added supervised-private-receipt-qa.py: unnamed Linux AF_UNIX
+  SOCK_SEQPACKET socketpair, kernel SCM_CREDENTIALS, exact expected
+  PID/UID/GID, live process start tick and matching monotonic time
+  namespace. Bounded packet and receive interval; reject duplicate
+  JSON keys, wrong nonce/instance/invocation, stale or malformed
+  delivery. A receiver consumes its attempt even on failure and
+  serializes concurrent reads. No listening port or filesystem socket.
+- Hardened unexpected ancillary data handling: MSG_CMSG_CLOEXEC,
+  close delivered SCM_RIGHTS descriptors before rejection, deny
+  truncation and invalid peer/attempt bounds. Eight new supervised
+  tests including real kernel credentials, replay, concurrent read,
+  wrong credentials, oversized/duplicate packet, descriptor rejection
+  and stale/foreign receipt. 182 supervised PASS, Ruff and full
+  maintainability PASS; job job_01M9FP13YX00A15RMXYHJZMDZA.
+- Actual isolated two-process rehearsal with signed 0.5.29 runtime
+  dependencies and modified source overlay: child real renderer and
+  requests multipart serialization, native app receipt transferred
+  over inherited socket, parent validates kernel credentials and
+  process start tick, same clock namespace, nonce/instance and matching
+  uploaded byte digest; one-shot replay rejected. Network none;
+  synthetic Telegram response and invocation, instance announced via
+  controlled bootstrap pipe, not an independently proven supervisor
+  binding. Initial job job_01M9FNYH3K0029JE095ZJ5914V PASS.
+  Exact hardened checkout a71c41f9dba672ff282cf952d7a4a3a6308b982f:
+  job job_01M9FP296700ZQGSP1F2QXK3N5 PASS, 182 supervised tests and
+  maintainability PASS, temporary container/clone removed.
+- NEXT: bind receiver to reviewed sealed attempt and actual supervisor
+  invocation/container process, preserve nonce/instance provenance
+  through native acceptance rather than reducing it to legacy delivery.
+  Qualify launcher lifecycle, peer death/replacement, sole-writer and
+  monitor readiness, then distinct signed release. Current channel is
+  QA-only, no production startup wiring or cross-namespace authority.
+  Same-process privileged spoofing is outside the proven scope.
+- Previous push/PR CI PASS. Production 0.5.27-hw healthy, zero
+  restarts; CT114 stopped. No Telegram traffic or mutation, no
+  signed version/tag change. Incident 1819 remains unresolved.
+
+## 2026-12-10 — private one-shot native media receipt source
+
+- Implemented NativeMediaReceipt in app.py and opt-in in-process
+  arm/take methods. Default disabled; no environment switch, public
+  endpoint or external observer channel. One matching upload attempt
+  consumes the observer even if HTTP fails. Bounded deadline, HMAC
+  chat binding, nonce, invocation, random per-observer identity and
+  one-shot private read. Invocation is supplied by the caller and the
+  random identity is not yet an independently verified process ID.
+- Read media via O_NOFOLLOW/nonblocking regular file descriptor,
+  bounded to 10 MB; actual immutable upload buffer hashed after
+  HTTP 200/strict JSON success and exact message/chat/photo/caption
+  receipt validation under the same API lock. No-op and failed/foreign
+  replies produce no receipt. Strict numeric chat and string file ID.
+  No raw chat, token, caption, reply or key in receipt.
+- Six new native receipt tests: actual bytes despite path mutation,
+  one-shot, HTTP failure consumption, no-op, foreign response,
+  unrelated target and expiry. 56 existing media tests PASS.
+  Full supervised regression exposed prior tempfile underscore
+  incompatibility in projected_unit; fixed with exact safe 8-character
+  suffix and added deterministic regression. 174 supervised PASS,
+  Ruff and full maintainability PASS. Gateway job
+  job_01M9FN5KRW00PEKG6TJ47HQ3S0.
+- Atomic source commit 635027786703918dc8810ac6626b04a22e04ce0a,
+  all four Git blob SHA values match tested files. Exact checkout
+  job_01M9FN97ZH00PNKBGMRY9XRMAE PASS: real renderer (194074-byte
+  PNG), actual requests.PreparedRequest multipart serialization,
+  independently decoded uploaded bytes, matching SHA256 and one-shot
+  receipt. Network disabled, synthetic API response, modified source
+  mounted over signed runtime dependencies, not a new signed image.
+  174 supervised tests and maintainability PASS. Temporary clones
+  and containers removed.
+- NEXT: private observer transport and nonce/instance/invocation
+  verification, replay/concurrency/clock-domain qualification,
+  then full monitor sole-writer and readiness. Current in-process
+  methods are not wired into Production startup; nonce/instance fields
+  are not yet consumed by sealed native evidence contract. Need distinct
+  signed release, no version/tag change here. Production 0.5.27-hw
+  healthy, zero restarts; CT114 stopped; no actual Telegram mutation,
+  incident 1819 unresolved.
+
+## 2026-12-10 — actual runtime projection and release checker chain
+
+- Added supervised-runtime-checker-qa.py and four regression tests:
+  exact isolated projection credential path, stable actual runtime
+  observation before/after publication and checker acceptance,
+  canonical projection readback, fresh invocation and checker status.
+  Probe identity is not native monitor readiness or cutover authority.
+- 173 supervised tests PASS, pinned Ruff and full maintainability
+  PASS after test formatting corrections, Gateway job
+  job_01M9FMCVBZ00NX058523E4NJ83.
+- Exact published checkout 990091896aab595a24127eab29a7a7f1a9280baa:
+  actual isolated signed 0.5.29 image sleep probe, container ID
+  2b55349f47a35d6b4c2f90217e542fd711a3439ff6e9a7faefc5b7126fb1cf25,
+  invocation 13b24844c5144d01a619228edfee865a. Canonical projection
+  published to a disposable /run namespace; actual DynamicUser
+  checker loaded it directly with exact derived credential path.
+  Checker code/unit from exact retained signed source archive.
+  Checker invocation 8a7af46cfe244616b7999f50adccff82;
+  checked_at 2026-12-10T09:27:54.343160+00:00,
+  installed/latest 0.5.29-hw, available/auto_install false.
+  Real HTTPS GitHub check PASS; runtime/projection stable; temporary
+  unit/state/projection/container/clone removed. Exact published
+  regression 173 PASS and maintainability PASS. Gateway job
+  job_01M9FMEWHV00WSJKCK8AAJTVXH.
+- Started next stage: reviewed actual app media edit and health
+  paths. Added docs/QA_NATIVE_RECEIPT_INSTRUMENTATION_20261210.md
+  with design and acceptance gates for a distinct signed release.
+  No instrumentation implemented yet, no version/tag reservation.
+  NEXT implement bounded private receipt capture at actual transport
+  boundary, then qualify fresh instance/invocation binding and
+  sole-writer readiness. Do not conflate probe with native monitor.
+- Previous push/PR CI PASS. Production 0.5.27-hw healthy, zero
+  restarts, CT114 stopped. No production service changes or Telegram
+  actions; incident 1819 remains unresolved.
+
+## 2026-12-10 — actual disposable runtime identity observation
+
+- Added supervised-runtime-identity-qa.py: read-only systemd/Docker
+  collector restricted to disposable svt-runtime-qa-* names.
+  Require active transient Type=exec service, no restart policy,
+  nonzero invocation/PID/start timestamp, exact pinned OCI reference,
+  image config ID/revision/version, matching invocation label,
+  running state, zero restarts, network none, readonly root and no
+  mounts. Bracket Docker inspection with two systemd observations.
+- Five new regression methods, 169 supervised tests PASS, pinned
+  Ruff and whole maintainability PASS following function refactor.
+  Gateway job job_01M9FM16CF008EHFZ5PH6EZG2G.
+- Actual disposable transient service in CT110 ran exact signed
+  0.5.29 image with a sleep probe, no network, credentials or mounts.
+  Actual invocation 967b3a4facbe47368e99264f20fe5388, container
+  1e4a8c0e436dc1699453717529cdee3a19e67b6160e17dd11013aa73dcee41a8,
+  immutable image ID sha256:b4e61c21b0bffc23a28cc539e768179b9d05b39cbf2a6c923fe9ed5b9d662d3a,
+  started 2026-12-10T09:21:14.816637879Z. Two equal observations;
+  wrong image denied. Exact published checkout 35488df4972e6b539e8afa7d89d251b604afdc49
+  passed all 169 tests and maintainability; disposable container
+  removed, temporary clone cleanup. Gateway job
+  job_01M9FM2TRJ00CAPFB9YCNDM3V1 PASS.
+- This proves isolated identity observation only, not actual monitor
+  readiness, sole writer, authenticated receipt or Production
+  supervisor ownership. Invocation label is set by controlled QA
+  launcher; no independent proof against a privileged spoofing actor.
+- NEXT: integrate isolated identity with actual projection/checker
+  lifecycle, and qualify receipt instrumentation for a new signed
+  version. Keep original 0.5.29 tag intact; Production 0.5.27-hw
+  healthy, zero restarts, CT114 stopped. No Telegram mutation or
+  incident 1819 resolution.
+
+## 2026-12-10 — native observer under continuous transaction leases
+
+- Added explicit sealed sqlite-transport-v1 QA mode. Bind actual
+  immutable pre-start SQLite baseline and separate private candidate
+  copy inode, derive opaque intent bindings, reject pre-start mismatch,
+  and compare the candidate copy digest again before candidate start.
+  No bypass to the legacy synthetic native-result adapter in this mode.
+- Retain both existing disposable flock leases across context capture,
+  actual snapshot reads, simulated start, transport receipt collection,
+  two runtime observations and final history recheck before verified.
+  Recheck exact source/config/lock/journal boundaries and candidate
+  snapshot identity. No raw private metadata or new authority exported.
+- Three added test methods, including six fault subcases: history loss,
+  pending intent drift, invalid HTTP, stale receipt, runtime drift,
+  and late intent mutation after the second runtime observation.
+  Preboot baseline drift denies start; post-boundary failures preserve
+  candidate-may-have-run and deny auxiliary publication. Actual SQLite
+  fixtures and filesystem locks; runtime and transport remain synthetic.
+- 164 supervised tests PASS, pinned Ruff and whole maintainability
+  PASS after function-length correction and a late-drift regression
+  exposed during refactoring. Gateway job job_01M9FKR5ZM00P3MQPW2V1MJCY6.
+  Atomic source commit b15f4cbc73a6ca2cc6e0a2b63105f133d60b65a1;
+  exact published checkout job_01M9FKT7QA00451Z05TD5FQGFP PASS.
+  Temporary clones removed; previous push/PR CI successful.
+- NEXT: actual isolated runtime identity collector and trusted
+  receipt instrumentation in a separately versioned and signed
+  release; qualify actual projection/checker lifecycle. The sealed
+  database is a retained snapshot, not a writable production DB;
+  two independent snapshots do not prove sole writer or full live
+  continuity. No real production start, deployment, Telegram action,
+  or incident 1819 resolution. Production healthy 0.5.27-hw, zero
+  restarts; QA CT114 stopped.
+
+## 2026-12-10 — combined native observation QA
+
+- Added supervised-native-observer-qa.py. Capture reviewed history
+  prefix and known photo/pending intent identities from one read-only
+  SQLite snapshot. Compare pre/post snapshots, HMAC-bind the exact
+  private metadata, derive delivery from the transport collector, and
+  require stable container/pair/invocation/readiness observations.
+  No raw chat or intent values exported. Runtime/transport provenance
+  remains external; synthetic adapter is not a Production observer.
+- Eight new observer tests cover append, pending drift, message rebind,
+  both snapshots changed after baseline, historical loss, runtime drift,
+  transport invocation mismatch and HTTP failure. Pinned Ruff and
+  whole maintainability PASS after formatting/test fixture refactor.
+  161 supervised tests PASS, Gateway job job_01M9FJV3VP00H5X1ZZ59W31KV0.
+- Exact published checkout 6916e412c233aba1ff73b5a2707b09211f3dbcf3
+  and actual protected Dec09 SQLite snapshot copies in isolated signed
+  0.5.29 image: real history and stored metadata + actual signed
+  multipart method, generated PNG and synthetic Telegram reply.
+  Append accepted, changed recovery intent rejected, original snapshot
+  SHA unchanged. No network, production credential mounts or real
+  Telegram actions. Runtime pair and invocation are synthetic.
+  Gateway job job_01M9FJWYBF00EN3KKRGN383QC7 PASS, 161 supervised
+  tests and full maintainability PASS; temporary copies removed.
+- NEXT: wire combined observer into the held-lock lifecycle, with a
+  reviewed mapping between the raw private pending identities and
+  opaque evidence binding, then qualify actual runtime identity and
+  trusted receipt capture. A corrected/instrumented release must have
+  its own version and signatures; no mutation of signed 0.5.29.
+  Production 0.5.27-hw healthy, zero restarts; 1819 remains unresolved.
+
+## 2026-12-10 — receipt transport collector and HTTP consistency fix
+
+- Added sanitized QA receipt collector: exact edit request and target,
+  uploaded PNG byte digest, HTTP 200 with boolean ok, matching photo
+  reply/caption, opaque HMAC chat binding and invocation timestamp.
+  No URL, token, raw chat, caption or file ID exported. Collector is
+  not installed in signed app and cannot establish observer authenticity.
+- Eight collector tests and 153 supervised tests PASS; pinned Ruff,
+  whole maintainability PASS, Gateway job job_01M9FGHQJG00XBQZS8HGXHEB8R.
+- Exact staged signed 0.5.29 image, no network, readonly root, no live
+  mounts or credentials: actual Telegram.edit_photo and multipart
+  upload observed by an injected synthetic transport. Fresh edit
+  evidence accepted; no-op rejected. Actual signed method also
+  accepted HTTP 500 with JSON ok=true, but collector refused it.
+  Gateway job job_01M9FGKW6P00VE7XRDW6QJWJNV PASS.
+  This demonstrates a response-consistency defect, not a real
+  Telegram HTTP 500 incident.
+- Source-only fix on QA branch e8a81f6d958070598bcf2b2a54bb837b765793fc:
+  require HTTP 200 and strict boolean true; permit coherent HTTP 400
+  boolean false/error_code 400 for existing rejection/no-op semantics.
+  Reject inconsistent HTTP/JSON and preserve redacted errors. 56
+  media transport tests PASS using signed runtime dependencies and
+  modified source mount, not a new signed image. Ruff and full
+  maintainability PASS. Gateway job job_01M9FGR49S00J1751ZP1DV2C0T.
+  Exact published checkout: 153 supervised and 56 media tests PASS,
+  job job_01M9FGW0HA00SHM6VRPBRGXNEN; temporary clones removed.
+- NEXT: qualify production-compatible native observer and history
+  binding; a future instrumented and corrected release needs its own
+  version, build, signatures and acceptance. Do not deploy modified
+  source with the existing 0.5.29 signed image or infer a receipt
+  from health success age or the old bridge.
+  Signed tag unchanged, no live deployment, secret access or Telegram
+  action. Production 0.5.27 healthy, zero restarts; 1819 unresolved.
+
+## 2026-12-10 — retained SQLite history prefix collector QA
+
+- Added read-only SQLite snapshot comparison: exact measurement ID
+  prefix, retained outage identities and closed history, bounded
+  closure of formerly open outages, exact existing hourly aggregates.
+  New rows outside retained prefix are allowed. Canonical ordered
+  history digest and counts only; no raw rows exported.
+- Conservative HOLD on pruning or changed rollups, even if legitimate;
+  rollup-equivalence policy not qualified. Settings audit, apartment
+  mappings, Telegram metadata and schema parity not covered by this
+  history-prefix proof; remain independent acceptance checks.
+- Seven regression tests plus complete supervised suite: 145 PASS,
+  pinned Ruff and whole-checkout maintainability PASS. Gateway jobs
+  job_01M9FEYE2900X1C5J6QESDTZSF and job_01M9FF1BM1000T9MC2DY52VCM5.
+- Actual protected Dec09 snapshot copied twice to disposable CT110
+  fixture. 483719 measurements, 170 outages, 1541 hourly aggregates:
+  append preserved digest; historical mutation rejected; original
+  file SHA unchanged; copies removed.
+  Gateway job job_01M9FEZKY500PVA75JJZBPC1ZZ PASS.
+- Started next receipt collector stage: inspected exact signed
+  40b86d98664d app.py. edit_photo validates returned photo receipt,
+  but _edit_photo_payload returns JSON only, not HTTP status.
+  Health exposes last-success age and pending flags, not exact
+  invocation-linked receipt or rendered media hash. Do not fabricate
+  these fields from health, public post or old bridge evidence.
+- NEXT: bind history digest to independently captured pre/post
+  snapshots and native acceptance, design a qualified receipt
+  observation contract compatible with exact signed image (or separately
+  signed instrumented release if needed). No live deployment, secret
+  read or Telegram actions. Incident 1819 unresolved.
+
+## 2026-12-10 — structured native acceptance and fresh signed pair
+
+- Configured lifecycle no longer accepts a boolean native acknowledgement.
+  Reviewed native binding includes existing message identity, opaque chat
+  binding, retained intents and history-prefix digest. The observed new
+  container, invocation, readiness, fixture pair and exact edit receipt
+  must match; edit time is bounded by the operator monotonic interval.
+  Reject wrong message, fresh-send method, stale receipt, wrong history,
+  wrong pair, reused container and non-boolean acknowledgement fields.
+- Native evidence remains a synthetic QA contract. A real collector must
+  establish provenance, actual Telegram receipt, invocation linkage and
+  retained history-prefix digest; no signature inferred from fixture
+  hashes. No evidence of 1819 restoration from 1807 acknowledgement.
+- 138 supervised tests PASS, pinned Ruff and whole maintainability PASS.
+  Initial line-length and test-function-length issues corrected.
+  Gateway jobs job_01M9FBXJE200ZEZ9EJ9SS7Y0Q9 and exact published checkout
+  job_01M9FC08E500FGAQEE4B3TBXKV. Temporary clones removed.
+- Fresh real read-only signature verification in CT110 using retained
+  exact archive SHA256 d8611bbcc4e899fc176e3d565c108df72f1280bbba0d1594718a55acc45e7bdf,
+  exact release commit 40b86d98664de3b8b84864d343c1771dfd0e74cd and
+  OCI index sha256:aadedeb06e6b363ffa816ee6de00f62fe50110bccb500d2d24396efd239427ab:
+  source signature, OCI signature and attestations PASS.
+  Gateway job job_01M9FBZ7SP00S6HVWGHKB0S0HD. No authority inferred.
+- NEXT: implement independently observed history-prefix and native
+  receipt collector, then connect isolated real projection/checker.
+  Production remains 0.5.27-hw healthy, zero restarts; no live
+  deployment, secret read, Telegram mutation or incident 1819 resolution.
+
+## 2026-12-10 — continuous configured acceptance lifecycle QA
+
+- Extended configured sealed-switch scope through native start and
+  acceptance, verified journal, projection, checker configuration,
+  prior-active forecast/backup roles and checker timer last.
+  Both actual disposable locks remain held throughout every action;
+  config and source pair checks before/after each adapter operation.
+- Timer roles derived from independently bound schedule baseline,
+  never supplied as a separate mutable inventory. Candidate version
+  bound in reviewed plan and validated before switching.
+- Checker requires structured evidence and exact QA unit derivation,
+  invocation properties and independently supplied time bounds.
+  The lifecycle fixture simulates service actions, native delivery
+  and checker observations; it does not perform live actions or
+  authenticate those observations. Previously qualified real checker
+  evidence remains separate.
+- Six additional root-only tests covering ordered success, native and
+  auxiliary failures, inactive schedules, post-start config drift,
+  stale checker report. Native failure leaves candidate-may-have-run;
+  auxiliary failure leaves verified but incomplete; no automatic
+  retry, rollback or editor resume.
+- 136 supervised tests PASS, pinned Ruff PASS, whole checkout
+  maintainability PASS; corrected initial function-length failure.
+  Gateway job job_01M9FBHY8M00F9R6XY0RNAJ55W and exact published
+  checkout job_01M9FBM0R700CNGR6VP8AFR0EF. Disposable clones removed.
+- NEXT: bind native delivery/history evidence and actual signed pair
+  to independently captured observations, qualify real isolated
+  projection/checker adapter and production-specific gate handling.
+  No live config read, Production activation, marker mutation or
+  incident 1819 resolution.
+
+## 2026-12-10 — continuous configured sealed-switch QA
+
+- Integrated actual two disposable flock leases, six-file synthetic
+  config staging, repeated classifier observation, source exchange,
+  component publication and one durable journal in a single scope.
+  Admission subplan is derived from the exact sealed plan; one reviewed
+  digest binds both classifier baseline and transaction journal.
+- Configured QA tree hashes release bytes only, excludes local config
+  at root; both retained configuration inventories are compared privately
+  before/after exchange. Legacy flat fixture mode retained.
+- Check both lock inodes, root/live/stage directory identities, exact
+  configuration and permissions at each switch checkpoint, before and
+  after journal publication. No standalone configured switch without
+  a boundary callback. Never automatically restore or retry.
+- Nine new root-only integrated tests: success, hold, busy lock,
+  pre-switch config/pair drift, post-exchange config and parent drift,
+  lock replacement before journal, unchecked switch refusal.
+  Mid-switch faults leave preboot, potentially mixed pair; no claim
+  that preboot means the old pair is intact.
+- 130 supervised tests PASS, full maintainability PASS, pinned Ruff
+  PASS after line/function-limit fixes. Gateway job
+  job_01M9FB940V001HXAHMEBRE0JFM and exact published checkout
+  job_01M9FBANCD00ED1KMHVT7P69YF. Disposable fixtures and clones removed.
+- NEXT: compose native acceptance and auxiliary lifecycle with the
+  continuous configured transaction, independently qualify actual
+  signed release identity, systemd/Telegram observations and final
+  production operator. QA plan contains synthetic release bytes;
+  no live config read, service mutation, deployment or 1819 resolution.
+
+## 2026-12-10 — configuration staging under dual-lock admission
+
+- Reused existing disposable locked-review scopes. Actual operator
+  and updater flock held during staging and two observations.
+  Derive config_qualified inside the scope; refuse caller assertion.
+- Recheck old/new root, scripts and secrets directory identities,
+  reviewed modes/ownership, all six file identities and private bytes
+  around each observation; refuse drift, directory replacement and
+  existing staged paths. No credential contents or hashes exported.
+- Six new root-only tests plus seven config-stage tests PASS;
+  first lint found SIM117, corrected before publication. Pinned
+  Ruff and whole-checkout maintainability PASS.
+  Gateway job job_01M9F9NVFQ006E0XSJY1SSZ0S3.
+- Exact published code cad2c373b5d37d016e778b627545b552d9b3a0f0:
+  121 supervised regression tests PASS and full maintainability PASS,
+  Gateway job job_01M9F9PMJE00D2N8EASMW1BPR9. Temporary clones removed.
+- NEXT: close the lock-lifetime gap between review and sealed switch:
+  retain both locks and fresh config observation through the actual
+  transaction boundary; current classifier returns after releasing
+  locks, and must not be treated as a live switch permit. Bind staged
+  source identity and actual signed pair, then qualify full lifecycle.
+- QA fixtures only; no Production locks, local secrets, database,
+  service or Telegram actions. Incident 1819 remains open.
+
+## 2026-12-10 — protected local configuration staging QA
+
+- Exact reviewed release archive SHA256
+  d8611bbcc4e899fc176e3d565c108df72f1280bbba0d1594718a55acc45e7bdf
+  verified in the retained CT110 snapshot. All 618 members safe
+  for the reviewed inventory; no .env or secrets namespace collision.
+  Gateway job job_01M9F97V4600H7W7Z9JX5Q8E71 PASS.
+  Other historical archive copies did not match the reviewed digest;
+  no use or deletion of those files.
+- New disposable-only configuration staging: exact inventory, bounded
+  fd-relative nofollow reads, single-link regular files, exclusive
+  destination creation, ownership/mode, fsync and byte readback.
+  Source rechecked in memory, no credential bytes or digests exported.
+  Seven root fixture tests PASS, Ruff 0.14.2 and subset maintainability
+  PASS, Gateway job job_01M9F9AFC200TNP115HNP4QY3D.
+- Actual reviewed archive extraction with six SYNTHETIC files in
+  private disposable CT110 fixture: all 607 release regular files
+  matched original bytes after staging; root/scripts modes 0750/0710
+  root:991; actual shelly-yasno identity could read VERSION and script
+  relative to staged cwd but not .env or secrets. Tree removed.
+  Gateway job job_01M9F9BRAP00Q9M2V8QBZQSJ09 PASS.
+- NEXT: integrate staged config and source permission checks into
+  admission and real operator lifecycle; qualify path identity/drift
+  under both locks. Partial stage is not accepted or retried.
+  No live configuration read/copy, no new signature verification,
+  no Production cutover or incident 1819 resolution.
+
+## 2026-12-10 — actual systemd checker invocation evidence
+
+- Actual disposable DynamicUser oneshot derived from the reviewed
+  signed unit, real GitHub HTTPS, isolated credentials and state.
+  QA-only substitutions: paths, StateDirectory, RemainAfterExit and
+  removal of network-online target dependency. No production unit edit.
+- Gateway job job_01M9F8WGNB00R503ZEZ6X5G916 exit 0: new nonzero
+  InvocationID, clean pre-run observation, exact fragment and no
+  drop-ins, successful exit, fresh 0.5.29-hw report. Unit and state
+  removed and manager reloaded. QA unit SHA256
+  243210f3a3d6d004895775447391a0acf14806c9a3cd44b41d5633697ece8769.
+- New QA invocation validator derives exact QA unit bytes and binds
+  before/after observation, nonzero invocation and bounded report.
+  11 combined test groups PASS, pinned Ruff PASS, subset maintainability
+  PASS, actual evidence replay PASS, Gateway job
+  job_01M9F916C900KSRZ1AH4R8K5G0. No live action adapter yet.
+- Started local configuration qualification: read-only metadata confirms
+  .env root:root 0600, secrets directory root:root 0700, five secret
+  regular files uid/gid 10001:10001 mode 0600, all six nlink=1.
+  No content read or copied. NEXT: synthetic preservation staging and
+  exact signed-source collision review, then integrated lifecycle.
+- Production remains 0.5.27-hw healthy with no restart. No Production
+  cutover, local configuration copy or incident 1819 resolution.
+
+## 2026-12-10 — actual checker evidence validation
+
+- Gateway job job_01M9F8Q37100YZ35W8XETK0HWD PASS. Executed the exact
+  checker source from signed release commit 40b86d98664d as nobody
+  with synthetic credentials, disposable output and real GitHub HTTPS.
+- Independent invocation interval 06:02:21.397032–06:02:21.851053 UTC;
+  reported checked_at 06:02:21.827237 UTC. Stdout and persisted JSON
+  matched; new validator accepted exact installed/latest 0.5.29-hw,
+  available=false and auto_install=false. Temporary directory removed.
+- This qualifies actual report validation, not a fresh signature check,
+  derived systemd unit installation, complete signed cutover or local
+  configuration preservation. No Production actions or credentials.
+- NEXT: bind actual unit identity and invocation evidence to the
+  lifecycle adapter; qualify local configuration separately.
+
+## 2026-12-10 — exact checker unit and fresh report contract QA
+
+- Branch from exact synthetic lifecycle checkpoint 400793856484;
+  original checkpoint CI 48482991299 SUCCESS. Preserve concurrent work.
+- Added pure QA checker contract: exact signed unit SHA256 and exact
+  derived unit SHA256; only reviewed deployed.json credential path change.
+- Require exact status fields, expected installed version, explicit
+  timezone and independently bounded invocation timestamp, consistent
+  release URL and availability, and auto_install strictly false.
+- Six test groups PASS on exact branch sources and unit, Gateway job
+  job_01M9F8MY68005CQBDEN5N5ADVJ; pinned Ruff 0.14.2 formatting/lint PASS for both new files.
+- Disposable fixture removed. No live checker installation or invocation,
+  no secret access, no database, timer or runtime changes.
+- NEXT: bind this validator to actual independent signed execution evidence
+  and lifecycle; local configuration preservation remains unqualified.
+  No production admission or incident 1819 resolution.
+
 ## 2026-12-10 — executable synthetic cutover lifecycle
 
 - QA lifecycle composes actual sealed-switch and durable journal with

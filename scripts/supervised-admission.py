@@ -102,7 +102,14 @@ def pair_ready(plan, current, phase):
 
 
 def classify(
-    plan, reviewed, baseline_path, baseline_digest, journal_path, first, second
+    plan,
+    reviewed,
+    baseline_path,
+    baseline_digest,
+    journal_path,
+    first,
+    second,
+    binding=None,
 ):
     """Join durable records and repeated evidence without taking actions."""
     try:
@@ -110,7 +117,10 @@ def classify(
             return "hold_observation"
         if first != second:
             return "hold_drift"
-        if plan_digest(plan) != reviewed:
+        bound = plan if binding is None else binding
+        if plan_digest(bound) != reviewed:
+            return "hold_plan"
+        if binding is not None and binding.get("admission") != plan:
             return "hold_plan"
         baseline = BASE["load"](
             baseline_path,
