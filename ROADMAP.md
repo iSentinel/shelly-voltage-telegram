@@ -1,3 +1,17 @@
+## 2026-12-10 — version projection and signed checker integration
+
+- Actual isolated DynamicUser loaded the QA publisher's atomic
+  version projection using systemd LoadCredential. Synthetic
+  0.5.27-hw showed available=true; replacement with 0.5.29-hw
+  showed available=false against the mocked latest 0.5.29-hw.
+  Exact signed checker, no network or automatic install.
+  Gateway job job_01M9F70SZN003279HCN5E8HYSD PASS.
+- NEXT: review the cutover service contract, including the precise
+  publisher placement, checker unit configuration and forward-only
+  acceptance ordering. The QA publisher is not a production
+  deployment operator. No live metadata, receipt or service changed.
+  Local configuration preservation and incident 1819 remain open.
+
 ## 2026-12-10 — independent version projection QA
 
 - QA-only minimal version/digest projection, root-controlled namespace,

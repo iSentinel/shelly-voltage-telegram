@@ -81,3 +81,25 @@ the corresponding availability and auto_install=false in every
 case. No production version inputs or service were changed.
 Temporary unit and files removed. External lookup and actual
 publication remain unqualified.
+
+## Independent version projection integration
+
+The QA-only module scripts/supervised-version-projection.py
+publishes exactly a validated version and immutable digest.
+Five root-only filesystem test groups and 91 supervisor tests
+passed, as did the quality gate. Tested diff SHA256
+bd7592d73d9513b6f0a7c2c805e72f96fd52cfab8a255cb366805d0b7399587a.
+Published commit 31a8718f84b82614dda1462a0ec583033b08f96b.
+
+Gateway job job_01M9F70SZN003279HCN5E8HYSD exit 0: a temporary
+systemd DynamicUser consumed two sequential synthetic projections
+through LoadCredential, using the exact signed 0.5.29 checker and
+a mocked release lookup. Old 0.5.27 reported available=true;
+new 0.5.29 reported available=false. No automatic installation.
+The temporary namespace and unit were removed. Production
+remained healthy with zero restarts; bridge message 1807 was
+acknowledged at 07:32:06 Kyiv. No live metadata was changed.
+The publisher still depends on caller serialization, independent
+signature verification and accepted-pair evidence. Its QA namespace
+restriction is intentional. Real checker deployment and actual
+GitHub lookup remain unqualified.
