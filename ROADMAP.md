@@ -1,3 +1,18 @@
+## 2026-12-10 — shared sticky lock namespace qualification
+
+- Released updater creates its lock with umask 077 and flock.
+  Existing Production lock names were absent; /run/lock is
+  root-owned mode 1777. Absence alone is not a failed preflight.
+- Reviewed shared lock helper creates only missing names exclusively,
+  reuses existing inodes, checks root ownership/mode and sticky
+  directory identity; both descriptors remain held in defined order.
+  No unlink/replacement or service operations.
+- Five root-only disposable sticky namespace test groups. No
+  Production lock files created. Previous CI 48475135350 PASS.
+- NEXT: verify actual guard prerequisites and assemble exact operator
+  transaction plan. Local configuration qualification remains open.
+  No live cutover or recovery authorization.
+
 ## 2026-12-10 — actual dual-lock scope for QA admission
 
 - Hold both existing private disposable lock inodes in operator/updater
