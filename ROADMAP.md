@@ -1,3 +1,42 @@
+## 2026-12-10 — private one-shot receipt channel QA
+
+- Added supervised-private-receipt-qa.py: unnamed Linux AF_UNIX
+  SOCK_SEQPACKET socketpair, kernel SCM_CREDENTIALS, exact expected
+  PID/UID/GID, live process start tick and matching monotonic time
+  namespace. Bounded packet and receive interval; reject duplicate
+  JSON keys, wrong nonce/instance/invocation, stale or malformed
+  delivery. A receiver consumes its attempt even on failure and
+  serializes concurrent reads. No listening port or filesystem socket.
+- Hardened unexpected ancillary data handling: MSG_CMSG_CLOEXEC,
+  close delivered SCM_RIGHTS descriptors before rejection, deny
+  truncation and invalid peer/attempt bounds. Eight new supervised
+  tests including real kernel credentials, replay, concurrent read,
+  wrong credentials, oversized/duplicate packet, descriptor rejection
+  and stale/foreign receipt. 182 supervised PASS, Ruff and full
+  maintainability PASS; job job_01M9FP13YX00A15RMXYHJZMDZA.
+- Actual isolated two-process rehearsal with signed 0.5.29 runtime
+  dependencies and modified source overlay: child real renderer and
+  requests multipart serialization, native app receipt transferred
+  over inherited socket, parent validates kernel credentials and
+  process start tick, same clock namespace, nonce/instance and matching
+  uploaded byte digest; one-shot replay rejected. Network none;
+  synthetic Telegram response and invocation, instance announced via
+  controlled bootstrap pipe, not an independently proven supervisor
+  binding. Initial job job_01M9FNYH3K0029JE095ZJ5914V PASS.
+  Exact hardened checkout a71c41f9dba672ff282cf952d7a4a3a6308b982f:
+  job job_01M9FP296700ZQGSP1F2QXK3N5 PASS, 182 supervised tests and
+  maintainability PASS, temporary container/clone removed.
+- NEXT: bind receiver to reviewed sealed attempt and actual supervisor
+  invocation/container process, preserve nonce/instance provenance
+  through native acceptance rather than reducing it to legacy delivery.
+  Qualify launcher lifecycle, peer death/replacement, sole-writer and
+  monitor readiness, then distinct signed release. Current channel is
+  QA-only, no production startup wiring or cross-namespace authority.
+  Same-process privileged spoofing is outside the proven scope.
+- Previous push/PR CI PASS. Production 0.5.27-hw healthy, zero
+  restarts; CT114 stopped. No Telegram traffic or mutation, no
+  signed version/tag change. Incident 1819 remains unresolved.
+
 ## 2026-12-10 — private one-shot native media receipt source
 
 - Implemented NativeMediaReceipt in app.py and opt-in in-process
