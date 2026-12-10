@@ -1,3 +1,37 @@
+## 2026-12-10 — receipt transport collector and HTTP consistency fix
+
+- Added sanitized QA receipt collector: exact edit request and target,
+  uploaded PNG byte digest, HTTP 200 with boolean ok, matching photo
+  reply/caption, opaque HMAC chat binding and invocation timestamp.
+  No URL, token, raw chat, caption or file ID exported. Collector is
+  not installed in signed app and cannot establish observer authenticity.
+- Eight collector tests and 153 supervised tests PASS; pinned Ruff,
+  whole maintainability PASS, Gateway job job_01M9FGHQJG00XBQZS8HGXHEB8R.
+- Exact staged signed 0.5.29 image, no network, readonly root, no live
+  mounts or credentials: actual Telegram.edit_photo and multipart
+  upload observed by an injected synthetic transport. Fresh edit
+  evidence accepted; no-op rejected. Actual signed method also
+  accepted HTTP 500 with JSON ok=true, but collector refused it.
+  Gateway job job_01M9FGKW6P00VE7XRDW6QJWJNV PASS.
+  This demonstrates a response-consistency defect, not a real
+  Telegram HTTP 500 incident.
+- Source-only fix on QA branch e8a81f6d958070598bcf2b2a54bb837b765793fc:
+  require HTTP 200 and strict boolean true; permit coherent HTTP 400
+  boolean false/error_code 400 for existing rejection/no-op semantics.
+  Reject inconsistent HTTP/JSON and preserve redacted errors. 56
+  media transport tests PASS using signed runtime dependencies and
+  modified source mount, not a new signed image. Ruff and full
+  maintainability PASS. Gateway job job_01M9FGR49S00J1751ZP1DV2C0T.
+  Exact published checkout: 153 supervised and 56 media tests PASS,
+  job job_01M9FGW0HA00SHM6VRPBRGXNEN; temporary clones removed.
+- NEXT: qualify production-compatible native observer and history
+  binding; a future instrumented and corrected release needs its own
+  version, build, signatures and acceptance. Do not deploy modified
+  source with the existing 0.5.29 signed image or infer a receipt
+  from health success age or the old bridge.
+  Signed tag unchanged, no live deployment, secret access or Telegram
+  action. Production 0.5.27 healthy, zero restarts; 1819 unresolved.
+
 ## 2026-12-10 — retained SQLite history prefix collector QA
 
 - Added read-only SQLite snapshot comparison: exact measurement ID
