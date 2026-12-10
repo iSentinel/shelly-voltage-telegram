@@ -1,3 +1,34 @@
+## 2026-12-10 — continuous configured acceptance lifecycle QA
+
+- Extended configured sealed-switch scope through native start and
+  acceptance, verified journal, projection, checker configuration,
+  prior-active forecast/backup roles and checker timer last.
+  Both actual disposable locks remain held throughout every action;
+  config and source pair checks before/after each adapter operation.
+- Timer roles derived from independently bound schedule baseline,
+  never supplied as a separate mutable inventory. Candidate version
+  bound in reviewed plan and validated before switching.
+- Checker requires structured evidence and exact QA unit derivation,
+  invocation properties and independently supplied time bounds.
+  The lifecycle fixture simulates service actions, native delivery
+  and checker observations; it does not perform live actions or
+  authenticate those observations. Previously qualified real checker
+  evidence remains separate.
+- Six additional root-only tests covering ordered success, native and
+  auxiliary failures, inactive schedules, post-start config drift,
+  stale checker report. Native failure leaves candidate-may-have-run;
+  auxiliary failure leaves verified but incomplete; no automatic
+  retry, rollback or editor resume.
+- 136 supervised tests PASS, pinned Ruff PASS, whole checkout
+  maintainability PASS; corrected initial function-length failure.
+  Gateway job job_01M9FBHY8M00F9R6XY0RNAJ55W and exact published
+  checkout job_01M9FBM0R700CNGR6VP8AFR0EF. Disposable clones removed.
+- NEXT: bind native delivery/history evidence and actual signed pair
+  to independently captured observations, qualify real isolated
+  projection/checker adapter and production-specific gate handling.
+  No live config read, Production activation, marker mutation or
+  incident 1819 resolution.
+
 ## 2026-12-10 — continuous configured sealed-switch QA
 
 - Integrated actual two disposable flock leases, six-file synthetic
