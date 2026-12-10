@@ -119,6 +119,9 @@ def switch_and_finish(
     if adapter is not None:
         life = runpy.run_path(str(HERE / "supervised-config-lifecycle-qa.py"))
         life["CHECKER"]["CORE"]["version_tuple"](plan.get("candidate_version"))
+        life["NATIVE"]["validate_binding"](plan.get("native_binding"))
+        if plan["native_binding"]["intents"] != plan["intents"]:
+            raise ValueError("native intent binding mismatch")
     SWITCH["switch"](root, plan, reviewed, "new", checkpoint)
     checkpoint("after-journal")
     if adapter is None:
