@@ -1,3 +1,49 @@
+## 2026-12-10 — cross-container native receipt and journal proof binding
+
+- Added supervised-cross-container-qa.py and a dedicated networkless
+  QA worker. Root-controlled disposable directories, UID 10001
+  socket permissions, two exact readonly binds, fixed launcher
+  profile, retained launcher/worker pidfds. External observer checks
+  actual Docker PID 1, systemd invocation, connected SO_PEERCRED
+  and per-message SCM_CREDENTIALS, fresh challenge/nonce, bootstrap
+  instance and common time namespace. Worker uses actual renderer,
+  Requests multipart serialization and NativeMediaReceipt; synthetic
+  Telegram response only. No live bot credentials or Telegram traffic.
+- Three new tests, 198 supervised PASS, pinned Ruff/maintainability
+  PASS after import and function refactor. Job
+  job_01M9FQAYCA00W3HB0BQAP2FTBZ. Actual CT110 isolated cross-container
+  rehearsal PASS job job_01M9FQCQ3X001NNB43EABBNWRE, atomic commit
+  a0397ddaba270d7002b7ce956886cc07fc91436c.
+- Implemented next stage: journal schema 2 for verified IPC
+  transactions binds exact SHA256 of fsynced native-receipt-proof.
+  Legacy phase records remain readable; IPC auxiliary guard requires
+  schema 2 and the retained in-memory digest, rechecks canonical
+  proof before/after each auxiliary action. Crash assessment detects
+  mismatched proof; matching digest never authorizes recovery.
+  Three added test methods (201 supervised total), including
+  auxiliary proof drift, exact schema-two binding and illegal
+  preboot proof digest. Ruff and whole maintainability PASS job
+  job_01M9FQG2900081TN0YG0BFSD0E. Atomic six-file commit
+  b4e876f30b5977eaec3c6def34e8a704383bb0bc; readback matches tested bytes.
+- Exact published checkout job job_01M9FQJR810001RVMG94KXEE0N:
+  201 tests and maintainability PASS, repeated actual isolated
+  cross-container receipt PASS, invocation
+  ae66e915979144a4ab9e88945ab97ea9, worker PID 807662,
+  media SHA256 f0893dd96b3bd1165a82426868b0de9e02813a0a014673ef54a0a7f5d70c4be9.
+  Retained pidfd rejects stopped worker; disposable container,
+  socket and temporary checkout removed. Previous push/PR CI PASS.
+- NEXT: integrate actual cross-container collector into held-lock
+  transaction and actual monitor startup, qualify sole writer and
+  readiness on copied database, plus fresh boot-bound proof and
+  schema-two interruption qualification. Current cross-container
+  bootstrap instance is observed from the exact QA worker, not
+  independently presealed; source overlay over signed dependencies,
+  not a newly signed image. Actual cross-container and sealed
+  lifecycle were tested separately, not a single native production
+  cutover. Distinct signed release and owner-reviewed production
+  admission remain mandatory. Production 0.5.27-hw healthy,
+  zero restarts; CT114 stopped; incident 1819 unresolved.
+
 ## 2026-12-10 — actual supervisor binding and proof crash assessment
 
 - Added supervised-supervisor-binding-qa.py: exact disposable systemd
