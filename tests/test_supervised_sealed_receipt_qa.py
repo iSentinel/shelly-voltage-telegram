@@ -1,5 +1,6 @@
 """Actual kernel IPC within sealed QA lifecycle, synthetic runtime mapping."""
 
+import hashlib
 import json
 import os
 import runpy
@@ -125,6 +126,14 @@ class SealedReceiptTests(unittest.TestCase):
         self.assertEqual(result["phase"], "verified")
         record = json.loads((f.root / SEALED["FILE"]).read_bytes())
         self.assertEqual(record["plan_sha256"], f.reviewed)
+        journal = SWITCH["JOURNAL"]["read_record"](
+            f.root / "transaction.json", f.plan["token"], f.reviewed
+        )
+        self.assertEqual(journal["schema"], 2)
+        self.assertEqual(
+            journal["proof_sha256"],
+            hashlib.sha256((f.root / SEALED["FILE"]).read_bytes()).hexdigest(),
+        )
         self.assertEqual(record["proof"]["attempt"], f.plan["receipt_attempt"])
         self.assertEqual(record["proof"]["peer"][0], a.child.pid)
         self.assertEqual(record["proof"]["observed"]["container_id"], "c" * 64)
@@ -157,3 +166,21 @@ class SealedReceiptTests(unittest.TestCase):
         path.write_bytes(raw + b" ")
         with self.assertRaises(ValueError):
             guard("before-publish")
+
+    def test_auxiliary_proof_drift(self):
+        f = self.fixture()
+
+        class DriftAdapter(Adapter):
+            def publish_metadata(self):
+                result = super().publish_metadata()
+                path = self.test.root / SEALED["FILE"]
+                path.write_bytes(path.read_bytes() + b" ")
+                return result
+
+        a = DriftAdapter(f, None)
+        result = CORE["exercise"](
+            f.root, f.plan, f.reviewed, f.baseline_args, f.collect, a
+        )
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["phase"], "verified")
+        self.assertNotIn("install", a.calls)

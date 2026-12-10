@@ -107,3 +107,31 @@ class ProofCrashTests(unittest.TestCase):
     def test_invalid_proof(self):
         self.proof.symlink_to(self.journal)
         self.assertEqual(self.state(), "invalid-proof")
+
+    def test_schema_two_binds_exact_proof(self):
+        J["write_record"](self.proof, self.raw, True)
+        J["advance"](
+            self.journal,
+            TOKEN,
+            REVIEWED,
+            "candidate-may-have-run",
+            "verified",
+            proof_sha256=self.digest,
+        )
+        self.assertEqual(self.state(), "verified-unconfirmed-proof")
+        self.assertEqual(
+            self.state(self.digest), "verified-requalification-required"
+        )
+        changed = json.loads(self.raw)
+        changed["proof"]["synthetic"] = False
+        self.proof.write_bytes(
+            (
+                json.dumps(changed, sort_keys=True, separators=(",", ":"))
+                + "\n"
+            ).encode()
+        )
+        self.assertEqual(self.state(self.digest), "verified-proof-mismatch")
+
+    def test_digest_not_allowed_preboot(self):
+        with self.assertRaises(ValueError):
+            J["encode"](TOKEN, REVIEWED, "preboot", self.digest)

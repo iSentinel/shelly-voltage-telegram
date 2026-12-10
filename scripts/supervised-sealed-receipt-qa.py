@@ -5,6 +5,7 @@ Peer/container association is supplied by a controlled QA launcher; no
 production startup, trusted live readiness or deployment authority.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -194,3 +195,38 @@ def commit_guard(root, proof, raw, check):
             live_peer(proof)
 
     return checkpoint
+
+
+def commit_verified(root, plan, reviewed, proof, check):
+    """Bind the fsynced private proof to the canonical verified journal."""
+    raw = persist(root, plan, reviewed, proof, check)
+    digest = hashlib.sha256(raw).hexdigest()
+    checkpoint = commit_guard(root, proof, raw, check)
+    SWITCH["JOURNAL"]["advance"](
+        root / "transaction.json",
+        plan["token"],
+        reviewed,
+        "candidate-may-have-run",
+        "verified",
+        checkpoint,
+        proof_sha256=digest,
+    )
+    check_bound(root, plan, reviewed, digest)
+    return digest
+
+
+def check_bound(root, plan, reviewed, digest):
+    """Reject missing, changed or downgraded proof and journal records."""
+    record = SWITCH["JOURNAL"]["read_record"](
+        root / "transaction.json", plan["token"], reviewed
+    )
+    if (
+        not isinstance(digest, str)
+        or record["schema"] != 2
+        or record["phase"] != "verified"
+        or record["proof_sha256"] != digest
+    ):
+        raise ValueError("verified proof binding absent or changed")
+    crash = runpy.run_path(str(HERE / "supervised-proof-crash-qa.py"))
+    if crash["read_proof"](root / FILE, plan["token"], reviewed) != digest:
+        raise ValueError("verified receipt proof changed")

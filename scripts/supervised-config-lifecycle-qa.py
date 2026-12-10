@@ -67,18 +67,16 @@ def native(
         (started, finished),
     )
     check()
-    checkpoint = None
     if proof is not None:
-        raw = SEALED["persist"](root, plan, reviewed, proof, check)
-        checkpoint = SEALED["commit_guard"](root, proof, raw, check)
+        return SEALED["commit_verified"](root, plan, reviewed, proof, check)
     SWITCH["JOURNAL"]["advance"](
         root / "transaction.json",
         plan["token"],
         reviewed,
         "candidate-may-have-run",
         "verified",
-        checkpoint,
     )
+    return None
 
 
 def checker_accepted(adapter, version):
@@ -122,10 +120,12 @@ def finish(root, plan, reviewed, saved, adapter, checkpoint, observer=None):
         def check_verified():
             """Recheck the verified candidate boundary."""
             guard(root, plan, reviewed, checkpoint, "verified")
+            if plan.get("observer_mode") == "sqlite-ipc-v2":
+                SEALED["check_bound"](root, plan, reviewed, digest)
 
         version = plan["candidate_version"]
         CHECKER["CORE"]["version_tuple"](version)
-        native(
+        digest = native(
             root,
             plan,
             reviewed,

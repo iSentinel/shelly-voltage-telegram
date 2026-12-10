@@ -63,7 +63,8 @@ def inspect(root, token, reviewed, expected_digest=None):
         r"[a-f0-9]{64}", expected_digest
     ):
         raise ValueError("invalid independent proof digest")
-    phase = JOURNAL["read_phase"](root / "transaction.json", token, reviewed)
+    record = JOURNAL["read_record"](root / "transaction.json", token, reviewed)
+    phase = record["phase"]
     try:
         digest = read_proof(root / FILE, token, reviewed)
     except FileNotFoundError:
@@ -73,6 +74,8 @@ def inspect(root, token, reviewed, expected_digest=None):
     if phase == "verified":
         if digest is None:
             state = "verified-missing-proof"
+        elif record["schema"] == 2 and digest != record["proof_sha256"]:
+            state = "verified-proof-mismatch"
         elif digest != expected_digest:
             state = "verified-unconfirmed-proof"
         else:

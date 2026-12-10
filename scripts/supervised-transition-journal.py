@@ -24,7 +24,9 @@ TRANSITIONS = {
 MAX_RECORD = 1024
 
 
-def encode(token: str, plan_sha256: str, phase: str) -> bytes:
+def encode(
+    token: str, plan_sha256: str, phase: str, proof_sha256=None
+) -> bytes:
     """Canonical bounded record with an independently reviewed plan digest."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{5,95}", token):
         raise ValueError("invalid transaction token")
@@ -33,6 +35,14 @@ def encode(token: str, plan_sha256: str, phase: str) -> bytes:
     if phase not in TRANSITIONS:
         raise ValueError("invalid phase")
     record = dict(schema=1, token=token, plan_sha256=plan_sha256, phase=phase)
+    if proof_sha256 is not None:
+        if (
+            phase != "verified"
+            or not isinstance(proof_sha256, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", proof_sha256)
+        ):
+            raise ValueError("invalid journal proof digest")
+        record.update(schema=2, proof_sha256=proof_sha256)
     return (
         json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n"
     ).encode("ascii")
@@ -51,7 +61,7 @@ def private_parent(path: Path) -> None:
         raise ValueError("journal directory not private")
 
 
-def read_phase(path: Path, token: str, plan_sha256: str) -> str:
+def read_record(path: Path, token: str, plan_sha256: str) -> dict:
     """Read canonical journal; reject linked or foreign records."""
     private_parent(path)
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -71,9 +81,14 @@ def read_phase(path: Path, token: str, plan_sha256: str) -> str:
     if not isinstance(data, dict) or not isinstance(data.get("phase"), str):
         raise ValueError("invalid journal")
     phase = data["phase"]
-    if raw != encode(token, plan_sha256, phase):
+    if raw != encode(token, plan_sha256, phase, data.get("proof_sha256")):
         raise ValueError("journal identity or encoding mismatch")
-    return phase
+    return data
+
+
+def read_phase(path: Path, token: str, plan_sha256: str) -> str:
+    """Read the canonical phase for either supported schema."""
+    return read_record(path, token, plan_sha256)["phase"]
 
 
 def sync_parent(path: Path) -> None:
@@ -125,6 +140,7 @@ def advance(
     expected: str,
     next_phase: str,
     checkpoint=None,
+    proof_sha256=None,
 ) -> None:
     """Require the expected phase and a legal forward transition."""
     if next_phase not in TRANSITIONS.get(expected, ()):
@@ -132,7 +148,14 @@ def advance(
     if read_phase(path, token, plan_sha256) != expected:
         raise ValueError("stale journal phase")
     write_record(
-        path, encode(token, plan_sha256, next_phase), False, checkpoint
+        path,
+        encode(token, plan_sha256, next_phase, proof_sha256),
+        False,
+        checkpoint,
     )
-    if read_phase(path, token, plan_sha256) != next_phase:
+    record = read_record(path, token, plan_sha256)
+    if (
+        record["phase"] != next_phase
+        or record.get("proof_sha256") != proof_sha256
+    ):
         raise ValueError("phase readback mismatch")
