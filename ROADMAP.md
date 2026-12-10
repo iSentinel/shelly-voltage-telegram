@@ -1,3 +1,27 @@
+## 2026-12-10 — actual systemd checker invocation evidence
+
+- Actual disposable DynamicUser oneshot derived from the reviewed
+  signed unit, real GitHub HTTPS, isolated credentials and state.
+  QA-only substitutions: paths, StateDirectory, RemainAfterExit and
+  removal of network-online target dependency. No production unit edit.
+- Gateway job job_01M9F8WGNB00R503ZEZ6X5G916 exit 0: new nonzero
+  InvocationID, clean pre-run observation, exact fragment and no
+  drop-ins, successful exit, fresh 0.5.29-hw report. Unit and state
+  removed and manager reloaded. QA unit SHA256
+  243210f3a3d6d004895775447391a0acf14806c9a3cd44b41d5633697ece8769.
+- New QA invocation validator derives exact QA unit bytes and binds
+  before/after observation, nonzero invocation and bounded report.
+  11 combined test groups PASS, pinned Ruff PASS, subset maintainability
+  PASS, actual evidence replay PASS, Gateway job
+  job_01M9F916C900KSRZ1AH4R8K5G0. No live action adapter yet.
+- Started local configuration qualification: read-only metadata confirms
+  .env root:root 0600, secrets directory root:root 0700, five secret
+  regular files uid/gid 10001:10001 mode 0600, all six nlink=1.
+  No content read or copied. NEXT: synthetic preservation staging and
+  exact signed-source collision review, then integrated lifecycle.
+- Production remains 0.5.27-hw healthy with no restart. No Production
+  cutover, local configuration copy or incident 1819 resolution.
+
 ## 2026-12-10 — actual checker evidence validation
 
 - Gateway job job_01M9F8Q37100YZ35W8XETK0HWD PASS. Executed the exact
