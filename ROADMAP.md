@@ -1,3 +1,16 @@
+## 2026-12-10 — exact independent Production boot guard plan
+
+- Actual temporary drop-in lifecycle: manager reload preserves running
+  PID; effective drop-in verified; updater-only and fence-only markers
+  independently skip ExecStartPre; clean startup passes. Production
+  PID, container and health unchanged.
+  Gateway job job_01M9F589TV00JVWMS52WXX598F PASS.
+- Exact guard, current unit and planned drop-in SHA256 recorded in
+  docs/QA_029_PRODUCTION_BOOT_GUARD_PLAN_V1.md.
+- NEXT: reviewed guard-only installation (separate scope, no restart),
+  then complete Production cutover admission. Installation is not
+  executed; local configuration qualification remains open.
+
 ## 2026-12-10 — shared sticky lock namespace qualification
 
 - Released updater creates its lock with umask 077 and flock.
