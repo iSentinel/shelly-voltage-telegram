@@ -1,0 +1,109 @@
+"""Actual process interruption of disposable proof/journal writes."""
+
+import hashlib
+import json
+import os
+import runpy
+import tempfile
+import unittest
+from pathlib import Path
+
+CORE = runpy.run_path(
+    str(
+        Path(__file__).resolve().parents[1]
+        / "scripts/supervised-proof-crash-qa.py"
+    )
+)
+J = CORE["JOURNAL"]
+TOKEN = "qa-crash-attempt"
+REVIEWED = "a" * 64
+
+
+@unittest.skipUnless(os.geteuid() == 0, "root fixture required")
+class ProofCrashTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(
+            prefix="svt-sealed-qa-", dir="/tmp"
+        )
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.journal = self.root / "transaction.json"
+        self.proof = self.root / CORE["FILE"]
+        J["initialize"](self.journal, TOKEN, REVIEWED)
+        J["advance"](self.journal, TOKEN, REVIEWED, "staged", "preboot")
+        J["advance"](
+            self.journal, TOKEN, REVIEWED, "preboot", "candidate-may-have-run"
+        )
+        self.raw = (
+            json.dumps(
+                dict(
+                    schema=1,
+                    token=TOKEN,
+                    plan_sha256=REVIEWED,
+                    proof={"synthetic": True},
+                ),
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            + "\n"
+        ).encode()
+        self.digest = hashlib.sha256(self.raw).hexdigest()
+
+    def crash(self, record, boundary):
+        pid = os.fork()
+        if pid == 0:
+
+            def stop(point):
+                if point == boundary:
+                    os._exit(73)
+
+            try:
+                if record == "proof":
+                    J["write_record"](self.proof, self.raw, True, stop)
+                else:
+                    J["advance"](
+                        self.journal,
+                        TOKEN,
+                        REVIEWED,
+                        "candidate-may-have-run",
+                        "verified",
+                        stop,
+                    )
+            finally:
+                os._exit(74)
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 73)
+
+    def state(self, expected=None):
+        result = CORE["inspect"](self.root, TOKEN, REVIEWED, expected)
+        self.assertFalse(result["production_authorized"])
+        self.assertFalse(result["automatic_recovery"])
+        self.assertFalse(result["auxiliary_resume"])
+        return result["state"]
+
+    def test_crash_before_proof_publish(self):
+        self.crash("proof", "before-publish")
+        self.assertEqual(self.state(), "no-proof")
+
+    def test_crash_after_proof_publish(self):
+        self.crash("proof", "after-publish")
+        self.assertEqual(self.state(self.digest), "orphan-proof")
+
+    def test_crash_before_verified_publish(self):
+        J["write_record"](self.proof, self.raw, True)
+        self.crash("journal", "before-publish")
+        self.assertEqual(self.state(self.digest), "orphan-proof")
+
+    def test_crash_after_verified_publish(self):
+        J["write_record"](self.proof, self.raw, True)
+        self.crash("journal", "after-publish")
+        self.assertEqual(self.state(), "verified-unconfirmed-proof")
+        self.assertEqual(
+            self.state(self.digest), "verified-requalification-required"
+        )
+        self.proof.unlink()
+        self.assertEqual(self.state(self.digest), "verified-missing-proof")
+
+    def test_invalid_proof(self):
+        self.proof.symlink_to(self.journal)
+        self.assertEqual(self.state(), "invalid-proof")
