@@ -31,7 +31,7 @@ def validate_snapshot(snapshot):
         if not status or not quality or max(len(status), len(quality)) > 32:
             raise ValueError("invalid phase state length")
         if status == "online":
-            if not finite(voltage) or not 0 < voltage < 500:
+            if not finite(voltage) or not 0 <= voltage < 500:
                 raise ValueError("invalid online voltage")
         elif voltage is not None:
             raise ValueError("non-online voltage")
