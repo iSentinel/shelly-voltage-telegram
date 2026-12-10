@@ -9,18 +9,37 @@ import re
 from datetime import datetime
 
 SIGNED_SHA = "b83d42dcf756ddafe749b1e28c82a19e41afb9478f358fa0da0423097bf57904"
-DERIVED_SHA = "692cee432aa6f3e8bacf9277ad1133fb9698872870cb82ff09395ae311e4bdf5"
-OLD = b"LoadCredential=deployed.json:/var/lib/shelly-voltage-update-check/deployed.json\n"
-NEW = b"LoadCredential=deployed.json:/var/lib/shelly-voltage-version/deployed.json\n"
-VERSION = re.compile(r"(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})-hw")
+DERIVED_SHA = (
+    "692cee432aa6f3e8bacf9277ad1133fb9698872870cb82ff09395ae311e4bdf5"
+)
+OLD = (
+    b"LoadCredential=deployed.json:"
+    b"/var/lib/shelly-voltage-update-check/deployed.json\n"
+)
+NEW = (
+    b"LoadCredential=deployed.json:"
+    b"/var/lib/shelly-voltage-version/deployed.json\n"
+)
+VERSION = re.compile(
+    r"(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\."
+    r"(0|[1-9][0-9]{0,8})-hw"
+)
 FIELDS = {
-    "checked_at", "installed", "latest", "available", "release_url", "auto_install"
+    "checked_at",
+    "installed",
+    "latest",
+    "available",
+    "release_url",
+    "auto_install",
 }
 
 
 def derive_unit(raw):
     """Accept only the exact signed unit and reviewed single-line change."""
-    if not isinstance(raw, bytes) or hashlib.sha256(raw).hexdigest() != SIGNED_SHA:
+    if (
+        not isinstance(raw, bytes)
+        or hashlib.sha256(raw).hexdigest() != SIGNED_SHA
+    ):
         raise ValueError("signed checker unit mismatch")
     if raw.count(OLD) != 1:
         raise ValueError("ambiguous credential path")
