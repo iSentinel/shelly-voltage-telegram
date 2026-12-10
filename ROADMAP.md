@@ -1,3 +1,46 @@
+## 2026-12-10 — actual supervisor binding and proof crash assessment
+
+- Added supervised-supervisor-binding-qa.py: exact disposable systemd
+  MainPID/InvocationID/control group and Docker CLI argv, pinned
+  image/container identity, container PID 1 mapping, cgroup with
+  full container ID, UID/GID 10001, no effective capabilities,
+  NoNewPrivs and distinct PID namespaces with shared time namespace.
+  Retain kernel pidfds for both processes; reobserve full mapping
+  and reject either original process exit.
+- Five new tests, 190 supervised PASS, Ruff and whole maintainability
+  PASS, Gateway job job_01M9FPR0BF00R7RV01MFB8VNEP.
+  Actual isolated signed-image sleep probe CT110, exact checkout
+  aaf197d35e345e19923c4a6292f9df5ddbb9ed25:
+  invocation fb04d759bd71449d8396973a65f25e24,
+  container 65b65f8554b37a59ef6253b20c1b24704aba1e2beca189239c1c56cc1477409b,
+  launcher PID 806225, worker PID 806278, same time namespace.
+  Actual retained pidfd rejected after disposable service stop;
+  container removed. Job job_01M9FPT8MQ00Z1ZEJ2RV5JAB2Z PASS.
+  Probe only, no actual app receipt across Docker namespaces.
+- Started and implemented next QA stage: read-only
+  supervised-proof-crash-qa.py and five tests, including four
+  actual forked process interruptions at proof and journal
+  before/after-publication boundaries. Orphan proof cannot authorize
+  continuation; verified with missing or independently unconfirmed
+  proof requires review; even matching externally retained digest
+  requires fresh requalification. Invalid proof links rejected.
+  No automatic auxiliary resume, rollback or production authority.
+  This tests process death, not power loss or filesystem durability
+  under power loss. Journal schema still does not bind proof digest;
+  no crash-recovery authority or real live recovery integration.
+- 195 supervised tests PASS, Ruff and maintainability PASS,
+  job job_01M9FPWVYT006HXD2NBRNK2XB2; exact checkout
+  5702654e13c8b5edfda9955fd8f87315c12ca65c, job
+  job_01M9FPY93T004PW3BV1557QRZ7 PASS, temporary files removed.
+- NEXT: bind actual observer transport to retained supervisor
+  identity across container boundary and independently qualify
+  fresh instance, real monitor readiness/sole writer. Design
+  durable journal/proof digest binding before any recovery
+  authority. Distinct signed version and production admission
+  remain outstanding. Previous push/PR CI PASS; Production
+  0.5.27-hw healthy, zero restarts, CT114 stopped. No actual
+  Telegram actions or signed release changes; incident 1819 open.
+
 ## 2026-12-10 — sealed IPC receipt provenance
 
 - Added explicit sqlite-ipc-v2 disposable mode, retaining legacy
