@@ -74,6 +74,35 @@ class GraphicChannelMediaTransportTests(unittest.TestCase):
         self.assertEqual(upload[0], "card.png")
         self.assertEqual(upload[2], "image/png")
 
+    def test_edit_rejects_inconsistent_http_and_json(self):
+        """An HTTP error cannot prove a fresh media edit."""
+
+        valid = {
+            "message_id": 811,
+            "chat": {"id": -100123},
+            "photo": [{"file_id": "test-photo"}],
+            "caption": "Card",
+        }
+        for status, ok in ((500, True), (400, True), (200, 1)):
+            with self.subTest(status=status, ok=ok):
+                self.response({"ok": ok, "result": valid}, status)
+                with self.assertRaises(RuntimeError):
+                    self.bot.edit_photo(811, self.card, "Card", "-100123")
+
+    def test_edit_rejects_inconsistent_noop(self):
+        """An HTTP server failure must not be treated as a no-op."""
+
+        self.response(
+            {
+                "ok": False,
+                "error_code": 400,
+                "description": "Bad Request: message is not modified",
+            },
+            500,
+        )
+        with self.assertRaises(RuntimeError):
+            self.bot.edit_photo(811, self.card, "Card", "-100123")
+
     def test_missing_target_never_defaults_to_public_chat(self):
         """A future caller must provide a message ID and explicit chat."""
 
@@ -136,7 +165,8 @@ class GraphicChannelMediaTransportTests(unittest.TestCase):
                 "ok": False,
                 "error_code": 400,
                 "description": "Bad Request: message is not modified",
-            }
+            },
+            400,
         )
         self.assertFalse(
             self.bot.edit_photo(811, self.card, "Same card", "-100123")
@@ -687,7 +717,7 @@ class GraphicChannelMediaTransportTests(unittest.TestCase):
         def locked_post(url, **kwargs):
             self.assertTrue(self.bot.api_lock.locked())
             called.append(url)
-            result = Mock()
+            result = Mock(status_code=200)
             result.json.return_value = {
                 "ok": True,
                 "result": {

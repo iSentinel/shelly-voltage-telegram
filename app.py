@@ -1528,6 +1528,23 @@ class TelegramPhotoRejected(RuntimeError):
     """Telegram explicitly rejected a photo upload without creating a post."""
 
 
+def checked_media_edit_response(payload: object, status: int) -> dict:
+    """Require coherent HTTP and JSON outcomes for an existing photo edit."""
+
+    if not isinstance(payload, dict) or type(status) is not int:
+        raise RuntimeError("Telegram media edit invalid response")
+    if status == 200 and payload.get("ok") is True:
+        return payload
+    if (
+        status == 400
+        and payload.get("ok") is False
+        and type(payload.get("error_code")) is int
+        and payload["error_code"] == 400
+    ):
+        return payload
+    raise RuntimeError("Telegram media edit unconfirmed HTTP response")
+
+
 def telegram_upload_message_id(
     payload: object, http_status: int, method: str
 ) -> int:
@@ -1942,7 +1959,9 @@ class Telegram:
                     files={"photo": (path.name, handle, "image/png")},
                     timeout=30,
                 )
-            return response.json()
+            return checked_media_edit_response(
+                response.json(), response.status_code
+            )
         except (OSError, requests.RequestException, ValueError) as exc:
             raise RuntimeError(
                 f"Telegram media edit failed: {type(exc).__name__}"
