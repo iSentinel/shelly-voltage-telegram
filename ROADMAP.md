@@ -1,3 +1,27 @@
+## 2026-12-10 — configuration staging under dual-lock admission
+
+- Reused existing disposable locked-review scopes. Actual operator
+  and updater flock held during staging and two observations.
+  Derive config_qualified inside the scope; refuse caller assertion.
+- Recheck old/new root, scripts and secrets directory identities,
+  reviewed modes/ownership, all six file identities and private bytes
+  around each observation; refuse drift, directory replacement and
+  existing staged paths. No credential contents or hashes exported.
+- Six new root-only tests plus seven config-stage tests PASS;
+  first lint found SIM117, corrected before publication. Pinned
+  Ruff and whole-checkout maintainability PASS.
+  Gateway job job_01M9F9NVFQ006E0XSJY1SSZ0S3.
+- Exact published code cad2c373b5d37d016e778b627545b552d9b3a0f0:
+  121 supervised regression tests PASS and full maintainability PASS,
+  Gateway job job_01M9F9PMJE00D2N8EASMW1BPR9. Temporary clones removed.
+- NEXT: close the lock-lifetime gap between review and sealed switch:
+  retain both locks and fresh config observation through the actual
+  transaction boundary; current classifier returns after releasing
+  locks, and must not be treated as a live switch permit. Bind staged
+  source identity and actual signed pair, then qualify full lifecycle.
+- QA fixtures only; no Production locks, local secrets, database,
+  service or Telegram actions. Incident 1819 remains open.
+
 ## 2026-12-10 — protected local configuration staging QA
 
 - Exact reviewed release archive SHA256
