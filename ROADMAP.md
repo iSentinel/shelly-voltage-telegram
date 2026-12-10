@@ -1,3 +1,36 @@
+## 2026-12-10 — CI formatting correction and writer-fence regression
+
+- Previous checkpoint da214d9 failed GitHub push CI 48526128194,
+  Python 3.13 job 149081279924, Code quality step. Exact log:
+  Ruff 0.14.2 would reformat tests/test_supervised_proof_crash_qa.py.
+  Other Python matrix jobs were cancelled. Prior local checks omitted
+  the formatting check; no functional failure established by that CI.
+- Applied only pinned Ruff formatting, no test semantics changed.
+  Commit dd110110029ab0fd300e69d56904150d2ed4b08e, blob
+  b411f704b74b66b23368a9756117ba3150d2d3e3. Full scripts/quality.sh
+  (format, lint, maintainability) PASS, 203 supervised tests PASS,
+  Gateway job job_01M9FRETXD00YDJDJDM0AW2JFE.
+  Use the complete quality.sh gate before future publication.
+- Independently reran exact published checkout: full quality.sh PASS
+  (396 files formatted), 203 supervised tests PASS, plus 31 existing
+  *fence* tests PASS in isolated network-disabled signed runtime
+  dependencies with readonly source overlay, user 10001 and
+  disposable tmpfs. Includes actual Storage phase batch and metadata
+  writes, independent cooperative owner denial, pending marker versus
+  active transaction, SIGKILL owner release with intact committed
+  triplet, WAL replacement hold, linked-path rejection, and rescue
+  parity. Gateway job job_01M9FRHTY4008X2B9MJA1Z48QT PASS,
+  234 tests across these two disjoint suites. Temporary clone and
+  container removed. No live SQLite or Telegram access.
+- This is existing fence regression, not newly implemented monitor
+  startup or cross-container lifecycle acceptance. Cooperative flock
+  does not itself exclude arbitrary writers ignoring the protocol.
+  Previous blocked monitor refactor was not repeated. Actual Monitor
+  Lifecycle Integration remains open, as do full readiness, distinct
+  signed release, production operator and incident 1819.
+  Production v0.5.27-hw healthy, zero restarts, CT114 stopped.
+  No production changes. New CI must be verified independently.
+
 ## 2026-12-10 — schema-two crash regression; monitor integration pending
 
 - Reviewed actual monitor media path and existing writer_fence
