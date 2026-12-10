@@ -2812,6 +2812,7 @@ class Monitor:
 
         self.last_sent_voltage: float | None = None
         self.last_sent_connectivity: str | None = None
+        self.last_sent_secondary: dict[str, tuple[float | None, str]] = {}
         self.last_telegram = 0.0
         self.last_status_success: float | None = None
         self.last_failure_log = 0.0
@@ -2870,6 +2871,7 @@ class Monitor:
                 self.restore_phase(phase)
             self.last_sent_voltage = None
             self.last_sent_connectivity = None
+            self.last_sent_secondary = {}
             self.last_telegram = 0.0
 
     def configure_phases(self) -> None:
@@ -3210,7 +3212,50 @@ class Monitor:
         if deleted:
             logger.info("Pruned {} old measurements", deleted)
 
-    def telegram_due(self, voltage: float | None, connectivity: str) -> bool:
+    def secondary_status_snapshot(
+        self,
+    ) -> dict[str, tuple[float | None, str]]:
+        """Capture independent secondary phase status for delivery tracking."""
+
+        result = {}
+        with self.config_lock:
+            for phase in self.active_phases():
+                if phase == "L1":
+                    continue
+                snap = self.phase_states[phase].snapshot()
+                connectivity = str(snap["connectivity"])
+                voltage = snap["voltage"] if connectivity == "online" else None
+                result[phase] = (
+                    None if voltage is None else float(voltage),
+                    connectivity,
+                )
+        return result
+
+    def secondary_status_changed(
+        self, current: dict[str, tuple[float | None, str]]
+    ) -> bool:
+        """Detect changes relative to the last acknowledged phase status."""
+
+        previous = self.last_sent_secondary
+        if current.keys() != previous.keys():
+            return True
+        for phase, (voltage, connectivity) in current.items():
+            old_voltage, old_connectivity = previous[phase]
+            if connectivity != old_connectivity:
+                return True
+            if voltage is None or old_voltage is None:
+                if voltage != old_voltage:
+                    return True
+            elif abs(voltage - old_voltage) >= self.cfg.significant_change:
+                return True
+        return False
+
+    def telegram_due(
+        self,
+        voltage: float | None,
+        connectivity: str,
+        secondary: dict[str, tuple[float | None, str]] | None = None,
+    ) -> bool:
         """Return whether the stable Telegram status should be updated."""
 
         elapsed = time.monotonic() - self.last_telegram
@@ -3219,6 +3264,10 @@ class Monitor:
         if self.last_sent_connectivity != connectivity:
             return True
         if elapsed >= self.cfg.telegram_interval:
+            return True
+        if secondary is None:
+            secondary = self.secondary_status_snapshot()
+        if self.secondary_status_changed(secondary):
             return True
         if voltage is None or self.last_sent_voltage is None:
             return voltage is not None
@@ -3668,7 +3717,8 @@ class Monitor:
         snap = self.state.snapshot()
         voltage = None if snap["voltage"] is None else float(snap["voltage"])
         connectivity = str(snap["connectivity"])
-        if not self.telegram_due(voltage, connectivity):
+        secondary = self.secondary_status_snapshot()
+        if not self.telegram_due(voltage, connectivity, secondary):
             return
         if connectivity == "online" and self.storage.get_meta(
             RECOVERY_ROTATION_PENDING_KEY
@@ -3692,6 +3742,7 @@ class Monitor:
             self.ensure_status_pinned(int(latest_id))
         self.last_sent_voltage = voltage
         self.last_sent_connectivity = connectivity
+        self.last_sent_secondary = secondary
         self.last_telegram = time.monotonic()
         self.last_status_success = self.last_telegram
 
@@ -4175,6 +4226,7 @@ class Monitor:
         snap = self.state.snapshot()
         self.last_sent_voltage = snap["voltage"]
         self.last_sent_connectivity = str(snap["connectivity"])
+        self.last_sent_secondary = self.secondary_status_snapshot()
         self.last_telegram = time.monotonic()
         self.last_status_success = self.last_telegram
 
