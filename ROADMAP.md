@@ -1,3 +1,32 @@
+## 2026-12-10 — continuous configured sealed-switch QA
+
+- Integrated actual two disposable flock leases, six-file synthetic
+  config staging, repeated classifier observation, source exchange,
+  component publication and one durable journal in a single scope.
+  Admission subplan is derived from the exact sealed plan; one reviewed
+  digest binds both classifier baseline and transaction journal.
+- Configured QA tree hashes release bytes only, excludes local config
+  at root; both retained configuration inventories are compared privately
+  before/after exchange. Legacy flat fixture mode retained.
+- Check both lock inodes, root/live/stage directory identities, exact
+  configuration and permissions at each switch checkpoint, before and
+  after journal publication. No standalone configured switch without
+  a boundary callback. Never automatically restore or retry.
+- Nine new root-only integrated tests: success, hold, busy lock,
+  pre-switch config/pair drift, post-exchange config and parent drift,
+  lock replacement before journal, unchecked switch refusal.
+  Mid-switch faults leave preboot, potentially mixed pair; no claim
+  that preboot means the old pair is intact.
+- 130 supervised tests PASS, full maintainability PASS, pinned Ruff
+  PASS after line/function-limit fixes. Gateway job
+  job_01M9FB940V001HXAHMEBRE0JFM and exact published checkout
+  job_01M9FBANCD00ED1KMHVT7P69YF. Disposable fixtures and clones removed.
+- NEXT: compose native acceptance and auxiliary lifecycle with the
+  continuous configured transaction, independently qualify actual
+  signed release identity, systemd/Telegram observations and final
+  production operator. QA plan contains synthetic release bytes;
+  no live config read, service mutation, deployment or 1819 resolution.
+
 ## 2026-12-10 — configuration staging under dual-lock admission
 
 - Reused existing disposable locked-review scopes. Actual operator
