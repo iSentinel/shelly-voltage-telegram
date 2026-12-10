@@ -1,3 +1,33 @@
+## 2026-12-10 — combined native observation QA
+
+- Added supervised-native-observer-qa.py. Capture reviewed history
+  prefix and known photo/pending intent identities from one read-only
+  SQLite snapshot. Compare pre/post snapshots, HMAC-bind the exact
+  private metadata, derive delivery from the transport collector, and
+  require stable container/pair/invocation/readiness observations.
+  No raw chat or intent values exported. Runtime/transport provenance
+  remains external; synthetic adapter is not a Production observer.
+- Eight new observer tests cover append, pending drift, message rebind,
+  both snapshots changed after baseline, historical loss, runtime drift,
+  transport invocation mismatch and HTTP failure. Pinned Ruff and
+  whole maintainability PASS after formatting/test fixture refactor.
+  161 supervised tests PASS, Gateway job job_01M9FJV3VP00H5X1ZZ59W31KV0.
+- Exact published checkout 6916e412c233aba1ff73b5a2707b09211f3dbcf3
+  and actual protected Dec09 SQLite snapshot copies in isolated signed
+  0.5.29 image: real history and stored metadata + actual signed
+  multipart method, generated PNG and synthetic Telegram reply.
+  Append accepted, changed recovery intent rejected, original snapshot
+  SHA unchanged. No network, production credential mounts or real
+  Telegram actions. Runtime pair and invocation are synthetic.
+  Gateway job job_01M9FJWYBF00EN3KKRGN383QC7 PASS, 161 supervised
+  tests and full maintainability PASS; temporary copies removed.
+- NEXT: wire combined observer into the held-lock lifecycle, with a
+  reviewed mapping between the raw private pending identities and
+  opaque evidence binding, then qualify actual runtime identity and
+  trusted receipt capture. A corrected/instrumented release must have
+  its own version and signatures; no mutation of signed 0.5.29.
+  Production 0.5.27-hw healthy, zero restarts; 1819 remains unresolved.
+
 ## 2026-12-10 — receipt transport collector and HTTP consistency fix
 
 - Added sanitized QA receipt collector: exact edit request and target,
