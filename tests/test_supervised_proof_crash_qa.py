@@ -137,7 +137,6 @@ class ProofCrashTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             J["encode"](TOKEN, REVIEWED, "preboot", self.digest)
 
-
     def test_schema_two_crash_before_publication(self):
         J["write_record"](self.proof, self.raw, True)
         self.crash("journal", "before-publish", self.digest)
