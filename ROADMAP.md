@@ -1,3 +1,44 @@
+## 2026-12-10 — private one-shot native media receipt source
+
+- Implemented NativeMediaReceipt in app.py and opt-in in-process
+  arm/take methods. Default disabled; no environment switch, public
+  endpoint or external observer channel. One matching upload attempt
+  consumes the observer even if HTTP fails. Bounded deadline, HMAC
+  chat binding, nonce, invocation, random per-observer identity and
+  one-shot private read. Invocation is supplied by the caller and the
+  random identity is not yet an independently verified process ID.
+- Read media via O_NOFOLLOW/nonblocking regular file descriptor,
+  bounded to 10 MB; actual immutable upload buffer hashed after
+  HTTP 200/strict JSON success and exact message/chat/photo/caption
+  receipt validation under the same API lock. No-op and failed/foreign
+  replies produce no receipt. Strict numeric chat and string file ID.
+  No raw chat, token, caption, reply or key in receipt.
+- Six new native receipt tests: actual bytes despite path mutation,
+  one-shot, HTTP failure consumption, no-op, foreign response,
+  unrelated target and expiry. 56 existing media tests PASS.
+  Full supervised regression exposed prior tempfile underscore
+  incompatibility in projected_unit; fixed with exact safe 8-character
+  suffix and added deterministic regression. 174 supervised PASS,
+  Ruff and full maintainability PASS. Gateway job
+  job_01M9FN5KRW00PEKG6TJ47HQ3S0.
+- Atomic source commit 635027786703918dc8810ac6626b04a22e04ce0a,
+  all four Git blob SHA values match tested files. Exact checkout
+  job_01M9FN97ZH00PNKBGMRY9XRMAE PASS: real renderer (194074-byte
+  PNG), actual requests.PreparedRequest multipart serialization,
+  independently decoded uploaded bytes, matching SHA256 and one-shot
+  receipt. Network disabled, synthetic API response, modified source
+  mounted over signed runtime dependencies, not a new signed image.
+  174 supervised tests and maintainability PASS. Temporary clones
+  and containers removed.
+- NEXT: private observer transport and nonce/instance/invocation
+  verification, replay/concurrency/clock-domain qualification,
+  then full monitor sole-writer and readiness. Current in-process
+  methods are not wired into Production startup; nonce/instance fields
+  are not yet consumed by sealed native evidence contract. Need distinct
+  signed release, no version/tag change here. Production 0.5.27-hw
+  healthy, zero restarts; CT114 stopped; no actual Telegram mutation,
+  incident 1819 unresolved.
+
 ## 2026-12-10 — actual runtime projection and release checker chain
 
 - Added supervised-runtime-checker-qa.py and four regression tests:
