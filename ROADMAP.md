@@ -1,3 +1,20 @@
+## 2026-12-10 — cutover service contract and real checker lookup
+
+- Exact signed checker CLI passed real HTTPS GitHub lookup under
+  disposable DynamicUser; latest 0.5.29-hw, auto_install=false.
+  Gateway job job_01M9F7QZ5A00DHDVG7ZTD5CJK3 PASS.
+- Actual source permission audit: protected root/scripts 0750/0710
+  root:shelly-yasno, archive defaults 0755. Preserve the reviewed
+  access contract and test auxiliary traversal before activation.
+- Recorded proposed exact checker unit derivation, separate version
+  projection namespace, preboot restoration and forward-only
+  auxiliary acceptance ordering in
+  docs/QA_029_CUTOVER_SERVICE_CONTRACT_20261210.md.
+- Previous two CI runs PASS. NEXT: integrate the contract in an
+  executable reviewed operator and qualify remaining configuration.
+  Production deployment and 1819 restoration remain open.
+  No live service or metadata mutation in this cycle.
+
 ## 2026-12-10 — version projection and signed checker integration
 
 - Actual isolated DynamicUser loaded the QA publisher's atomic
