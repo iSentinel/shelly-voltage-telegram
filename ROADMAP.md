@@ -1,3 +1,19 @@
+## 2026-12-10 — durable auxiliary schedule baseline
+
+- Immutable canonical private baseline, exact four timer roles with
+  active state and enabled/disabled state, service invocation/PIDs,
+  transaction token, plan digest, kernel boot ID and container ID.
+- Exclusive creation with existing durable journal writer, bounded
+  canonical readback and independent record digest. Reject foreign
+  identities, changed bytes, unsafe files and cross-boot observations.
+- Five filesystem/parser test groups. No systemd actions from module.
+- Observation adapter CI 48472203840 PASS. Actual nonempty job row,
+  boot ID and timer enablement observed in job
+  job_01M9F3DQ3R0026ZRQJ3ECVYKP5.
+- NEXT: admission composition and stable same-boot observations,
+  including handoff/emergency units; local configuration qualification
+  remains open. No live cutover or automatic cross-boot restore.
+
 ## 2026-12-10 — strict systemd/Docker observation adapter
 
 - Read-only bounded systemctl show, systemd 257 plain list-jobs,
