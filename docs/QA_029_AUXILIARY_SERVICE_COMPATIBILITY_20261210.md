@@ -49,3 +49,35 @@ Production adoption still requires a separately reviewed complete
 cutover contract, exact public metadata input, effective candidate
 unit review and actual read-only checker acceptance. This test is
 not an actual external GitHub release lookup or a production repair.
+
+## Public version projection and fallback
+
+The actual old checker state directory is a symlink to
+private/shelly-voltage-update-check, with resolved owner/group
+64750:64750 and mode 0750. Its deployed.json is owned by that
+same DynamicUser and has mode 0644. The signed candidate checker
+uses a separate StateDirectory but still names the old directory
+for its deployed.json input. The released apply-update.sh
+publication helper explicitly rejects a symlink public directory.
+These facts require a separate reviewed publication contract;
+do not broaden source-tree permissions or invoke legacy recovery.
+
+Recommended cutover design: a dedicated root-controlled version
+projection directory, containing only version and immutable image
+digest derived from the independently verified signed private
+receipt and matching override. Publish atomically after candidate
+acceptance, verify root ownership and exact contents, and point
+the checker at that projection with a reviewed unit configuration.
+The checker output remains in its own DynamicUser StateDirectory.
+This is a proposed design, not an installed or qualified publisher.
+
+Gateway job job_01M9F6NG4R00KTQCGZ2F0M75WH passed three actual
+systemd credential fallback scenarios with the exact signed checker
+in a network-isolated temporary DynamicUser unit. Synthetic deployed
+0.5.29-hw overrode release 0.5.28-hw and VERSION 0.5.27-hw.
+Removing deployed selected 0.5.28-hw; removing release as well
+selected 0.5.27-hw. A mocked latest release 0.5.29-hw returned
+the corresponding availability and auto_install=false in every
+case. No production version inputs or service were changed.
+Temporary unit and files removed. External lookup and actual
+publication remain unqualified.

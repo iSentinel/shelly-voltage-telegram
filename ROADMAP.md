@@ -1,3 +1,23 @@
+## 2026-12-10 — release checker metadata fallback and trust boundary
+
+- Actual disposable systemd DynamicUser with exact signed 0.5.29
+  checker, synthetic version inputs and mocked release lookup:
+  deployed.json takes precedence, missing deployed falls back to
+  RELEASE_VERSION, missing both falls back to VERSION. All three
+  cases PASS, auto_install remains false.
+  Gateway job job_01M9F6NG4R00KTQCGZ2F0M75WH.
+- Live old checker public state is a systemd-created symlink to
+  a DynamicUser-owned directory (0750), not a root-owned metadata
+  namespace. The released publication helper rejects linked public
+  directories. Do not reuse it as trusted publication input.
+- Proposed contract: separate root-controlled version/digest projection
+  from the independently verified signed pair; no private receipt
+  exposure, no legacy updater recovery, keep checker output separate.
+  Review exact unit override and projection in the cutover plan.
+- NEXT: qualify this publication contract and complete the integrated
+  operator. Production 0.5.27 unchanged; checker still failed.
+  Local configuration qualification and incident 1819 remain open.
+
 ## 2026-12-10 — signed auxiliary service compatibility
 
 - Exact 0.5.29 archive digest verified; live YASNO refresh/handoff,
