@@ -1,3 +1,18 @@
+## 2026-12-10 — executable synthetic cutover lifecycle
+
+- QA lifecycle composes actual sealed-switch and durable journal with
+  simulated native acceptance, metadata publication, checker and timer
+  ordering. No automatic retry or rollback; candidate boundary remains
+  irreversible, auxiliary failures remain incomplete after verified.
+- Six test groups including admission refusal, startup/delivery
+  failure, all auxiliary failure points and inactive schedules.
+  Real filesystem fixture, simulated service actions only.
+- Live emergency boot service remains disabled/inactive; legacy
+  Compose disabled/inactive. Preserve these dispositions.
+- NEXT: actual signed lifecycle adapter and complete operator
+  admission, including unresolved local configuration preservation.
+  No Production authority or activation. Incident 1819 remains open.
+
 ## 2026-12-10 — cutover service contract and real checker lookup
 
 - Exact signed checker CLI passed real HTTPS GitHub lookup under
