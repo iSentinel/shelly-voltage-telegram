@@ -1,3 +1,36 @@
+## 2026-12-10 — native observer under continuous transaction leases
+
+- Added explicit sealed sqlite-transport-v1 QA mode. Bind actual
+  immutable pre-start SQLite baseline and separate private candidate
+  copy inode, derive opaque intent bindings, reject pre-start mismatch,
+  and compare the candidate copy digest again before candidate start.
+  No bypass to the legacy synthetic native-result adapter in this mode.
+- Retain both existing disposable flock leases across context capture,
+  actual snapshot reads, simulated start, transport receipt collection,
+  two runtime observations and final history recheck before verified.
+  Recheck exact source/config/lock/journal boundaries and candidate
+  snapshot identity. No raw private metadata or new authority exported.
+- Three added test methods, including six fault subcases: history loss,
+  pending intent drift, invalid HTTP, stale receipt, runtime drift,
+  and late intent mutation after the second runtime observation.
+  Preboot baseline drift denies start; post-boundary failures preserve
+  candidate-may-have-run and deny auxiliary publication. Actual SQLite
+  fixtures and filesystem locks; runtime and transport remain synthetic.
+- 164 supervised tests PASS, pinned Ruff and whole maintainability
+  PASS after function-length correction and a late-drift regression
+  exposed during refactoring. Gateway job job_01M9FKR5ZM00P3MQPW2V1MJCY6.
+  Atomic source commit b15f4cbc73a6ca2cc6e0a2b63105f133d60b65a1;
+  exact published checkout job_01M9FKT7QA00451Z05TD5FQGFP PASS.
+  Temporary clones removed; previous push/PR CI successful.
+- NEXT: actual isolated runtime identity collector and trusted
+  receipt instrumentation in a separately versioned and signed
+  release; qualify actual projection/checker lifecycle. The sealed
+  database is a retained snapshot, not a writable production DB;
+  two independent snapshots do not prove sole writer or full live
+  continuity. No real production start, deployment, Telegram action,
+  or incident 1819 resolution. Production healthy 0.5.27-hw, zero
+  restarts; QA CT114 stopped.
+
 ## 2026-12-10 — combined native observation QA
 
 - Added supervised-native-observer-qa.py. Capture reviewed history
