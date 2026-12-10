@@ -26,6 +26,8 @@ FENCE_UNITS = (
     "shelly-voltage-supervised.service",
     "shelly-incident-photo-refresh.timer",
     "shelly-incident-photo-refresh.service",
+    "shelly-incident-mirror.timer",
+    "shelly-incident-mirror.service",
 )
 RETIRE_KEYS = (
     "telegram_graphic_publish_pending",
@@ -165,7 +167,7 @@ def output_of(*command: str) -> str:
 
 
 def require_stopped_writers() -> None:
-    """Check the main runtime and the known independent photo refresh unit."""
+    """Check the main runtime and both known temporary photo editors."""
     for unit in FENCE_UNITS:
         if (
             output_of(

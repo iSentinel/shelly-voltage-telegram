@@ -154,6 +154,40 @@ class StatusReconciliationTests(unittest.TestCase):
             dict(self.open.execute("SELECT * FROM meta")), self.meta
         )
 
+    def test_incident_mirror_blocks_repair(self) -> None:
+        """Reject both a scheduled mirror and an in-flight mirror edit."""
+        for unit in (
+            "shelly-incident-mirror.timer",
+            "shelly-incident-mirror.service",
+        ):
+            for state in ("active", "activating", "unknown", "failed"):
+                with self.subTest(unit=unit, state=state):
+                    self.assert_mirror_blocks_repair(unit, state)
+
+    def assert_mirror_blocks_repair(self, unit, state) -> None:
+        """Use a real fence check and prove that no repair was attempted."""
+        args = argparse.Namespace(
+            db=self.db,
+            confirmed_photo=PHOTO,
+            backup=self.backup,
+            expect_fingerprint=REPAIR.inspect(self.open, PHOTO, PHASES),
+        )
+
+        def output(*command):
+            if command[-1] == unit:
+                return state
+            return "inactive" if command[0] == "systemctl" else "exited|no"
+
+        with (
+            patch.object(REPAIR, "output_of", side_effect=output),
+            self.assertRaisesRegex(ValueError, "temporary photo editor"),
+        ):
+            REPAIR.commit_repair(args, PHASES)
+        self.assertFalse(self.backup.exists())
+        self.assertEqual(
+            dict(self.open.execute("SELECT * FROM meta")), self.meta
+        )
+
     def test_refuses_active_writer(self) -> None:
         """An active writer aborts before opening a repair snapshot."""
         args = argparse.Namespace(

@@ -1,3 +1,23 @@
+## 2026-12-10 — adaptive release compatibility and mirror fence
+
+- a01b843 full networkless regression 2732/2732 PASS with required
+  fonts; exact push CI 48593676227 and PR CI 48593776359 PASS.
+- Unsigned candidate archive reproducible; source structure, privacy
+  and version checks PASS. No signing or new tag.
+- Exact rollback guard compares 28 monitor inputs with v0.5.27-hw
+  and v0.5.30-hw; only app.py differs. Strict manual rollback BLOCKED.
+- Eight synthetic cross-version SQLite stage checks PASS, preserving
+  history, outage closure, PHOTO identity and pending markers.
+- Production read-only: healthy, phases online, no open outage.
+  Temporary mirror target differs from persisted ID, pending graphic
+  and recovery intents remain, both temporary editor timers active.
+- Source-only guard includes incident-mirror timer/service in photo
+  repair and signed cutover quiescence checks. No automatic stop.
+- Focused networkless regression 60/60 PASS; quality gate PASS.
+- NEXT: full isolated regression and exact-head CI; then reviewed
+  single-writer reconciliation, exact release approval, signed pair
+  and supervised update/recovery acceptance. Do not activate yet.
+
 ## 2026-12-10 — native adaptive status cadence (source-only QA)
 
 - Source based on v0.5.30-hw PR #524 merge; local release parent
