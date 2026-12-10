@@ -49,7 +49,7 @@ class ProofCrashTests(unittest.TestCase):
         ).encode()
         self.digest = hashlib.sha256(self.raw).hexdigest()
 
-    def crash(self, record, boundary):
+    def crash(self, record, boundary, proof_digest=None):
         pid = os.fork()
         if pid == 0:
 
@@ -68,6 +68,7 @@ class ProofCrashTests(unittest.TestCase):
                         "candidate-may-have-run",
                         "verified",
                         stop,
+                        proof_sha256=proof_digest,
                     )
             finally:
                 os._exit(74)
@@ -135,3 +136,25 @@ class ProofCrashTests(unittest.TestCase):
     def test_digest_not_allowed_preboot(self):
         with self.assertRaises(ValueError):
             J["encode"](TOKEN, REVIEWED, "preboot", self.digest)
+
+
+    def test_schema_two_crash_before_publication(self):
+        J["write_record"](self.proof, self.raw, True)
+        self.crash("journal", "before-publish", self.digest)
+        record = J["read_record"](self.journal, TOKEN, REVIEWED)
+        self.assertEqual(record["schema"], 1)
+        self.assertEqual(record["phase"], "candidate-may-have-run")
+        self.assertEqual(self.state(self.digest), "orphan-proof")
+
+    def test_schema_two_crash_after_publication(self):
+        J["write_record"](self.proof, self.raw, True)
+        self.crash("journal", "after-publish", self.digest)
+        record = J["read_record"](self.journal, TOKEN, REVIEWED)
+        self.assertEqual(record["schema"], 2)
+        self.assertEqual(record["proof_sha256"], self.digest)
+        self.assertEqual(self.state(), "verified-unconfirmed-proof")
+        self.assertEqual(
+            self.state(self.digest), "verified-requalification-required"
+        )
+        self.proof.unlink()
+        self.assertEqual(self.state(self.digest), "verified-missing-proof")
