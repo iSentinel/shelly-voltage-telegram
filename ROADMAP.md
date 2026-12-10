@@ -1,3 +1,35 @@
+## 2026-12-10 — readiness and private receipt separation regression
+
+- Checkpoint 3215df03f0e31e3912fb917812210b603ce9c93e push CI
+  48527471405 and PR CI 48527490803 both SUCCESS; prior formatting
+  CI failure resolved. Production observed healthy, zero restarts,
+  v0.5.27-hw, CT114 stopped.
+- Reviewed readiness, public service snapshot and private native
+  receipt paths. Added two regressions to test_native_media_receipt.py:
+  fresh samples for all Pro3EM phases can satisfy meter readiness
+  without any native receipt; a successful synthetic media edit
+  cannot satisfy missing-phase readiness or clear pending intent,
+  and public readiness/health/delivery metrics neither disclose nor
+  consume private receipt identity fields. No application code change.
+- Pinned full quality.sh PASS and eight native receipt tests PASS
+  in network-disabled disposable image with readonly source overlay.
+  Gateway job job_01M9G7K3WV00WEAX8WGR51CT8T. Published test commit
+  33a8f1c25423625184ef140579f221aeaf526649, blob
+  15d2c6a0554ebbeb9738a34adb099f17c9ead22f matches tested file.
+- Exact published checkout job job_01M9G7NE2000X1SK0H2BQGV74S:
+  full quality.sh PASS (396 files), 203 supervised, 8 native receipt,
+  87 readiness-pattern and 5 status delivery health tests PASS
+  (303 tests in these four distinct suites). Temporary checkout and
+  containers removed. Synthetic meter states and Telegram reply,
+  actual SQLite fixture and app functions; no actual Telegram calls
+  or live database mutation.
+- NEXT: Actual Monitor Lifecycle Integration remains open. Separate
+  meter readiness, writer ownership and native delivery are not
+  substitutes for joint native acceptance. The previously blocked
+  integration operation was not repeated. Distinct signed release,
+  production operator and incident 1819 remain outstanding.
+  No changes to production or signed tags. New checkpoint CI pending.
+
 ## 2026-12-10 — CI formatting correction and writer-fence regression
 
 - Previous checkpoint da214d9 failed GitHub push CI 48526128194,
