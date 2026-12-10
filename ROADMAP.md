@@ -1,3 +1,30 @@
+## 2026-12-10 — protected local configuration staging QA
+
+- Exact reviewed release archive SHA256
+  d8611bbcc4e899fc176e3d565c108df72f1280bbba0d1594718a55acc45e7bdf
+  verified in the retained CT110 snapshot. All 618 members safe
+  for the reviewed inventory; no .env or secrets namespace collision.
+  Gateway job job_01M9F97V4600H7W7Z9JX5Q8E71 PASS.
+  Other historical archive copies did not match the reviewed digest;
+  no use or deletion of those files.
+- New disposable-only configuration staging: exact inventory, bounded
+  fd-relative nofollow reads, single-link regular files, exclusive
+  destination creation, ownership/mode, fsync and byte readback.
+  Source rechecked in memory, no credential bytes or digests exported.
+  Seven root fixture tests PASS, Ruff 0.14.2 and subset maintainability
+  PASS, Gateway job job_01M9F9AFC200TNP115HNP4QY3D.
+- Actual reviewed archive extraction with six SYNTHETIC files in
+  private disposable CT110 fixture: all 607 release regular files
+  matched original bytes after staging; root/scripts modes 0750/0710
+  root:991; actual shelly-yasno identity could read VERSION and script
+  relative to staged cwd but not .env or secrets. Tree removed.
+  Gateway job job_01M9F9BRAP00Q9M2V8QBZQSJ09 PASS.
+- NEXT: integrate staged config and source permission checks into
+  admission and real operator lifecycle; qualify path identity/drift
+  under both locks. Partial stage is not accepted or retried.
+  No live configuration read/copy, no new signature verification,
+  no Production cutover or incident 1819 resolution.
+
 ## 2026-12-10 — actual systemd checker invocation evidence
 
 - Actual disposable DynamicUser oneshot derived from the reviewed
