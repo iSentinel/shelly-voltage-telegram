@@ -3770,7 +3770,13 @@ class Monitor:
             return False
 
     def update_status(self) -> None:
-        """Create or edit the stable Telegram message."""
+        """Serialize the periodic status decision with polling and settings."""
+
+        with self.config_lock:
+            self._update_status_locked()
+
+    def _update_status_locked(self) -> None:
+        """Keep the sampled cadence and acknowledged delivery coherent."""
 
         if not self.telegram.enabled:
             return

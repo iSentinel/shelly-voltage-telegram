@@ -139,3 +139,30 @@ Before enabling a production handoff, review the exact evidence,
 verify the pending publication disposition, obtain specific owner
 authorization, and qualify persistent editor quiescence and the common
 updater/writer-fence transaction on a disposable supervised installation.
+
+## Independent periodic cadence concurrency review
+
+The main monitoring loop and Telegram command thread can both enter
+the periodic update path. Previously the cadence decision and phase
+snapshot preceded the graphic publication lock, allowing two callers to
+make decisions against the same acknowledged baseline. The periodic
+path now holds the existing reentrant configuration lock from decision
+through confirmed delivery and baseline update. Polling already uses
+that lock, and graphic publication retains its existing lock order.
+
+A deterministic networkless regression proved the old source allowed
+another thread to acquire the configuration lock during an in-flight
+delivery. The new source keeps the lock held and two concurrent
+periodic refreshes produce one mocked delivery at a fixed monotonic
+time. An already-held reentrant lock is also supported. Failed delivery
+and graphic/text identity guards remain unchanged.
+
+This serializes the periodic path only, not every independent recovery,
+episode, or external editor path. It can extend configuration/poll
+lock occupancy during text delivery and pin attempts; hardware timing
+and real Telegram latency require subsequent measurement. It does not
+enable or qualify a production handoff.
+
+The independent worktree is based on the last CI-accepted checkpoint;
+the unfinished persistent editor mask patch is deliberately excluded
+and retained separately. No production changes.

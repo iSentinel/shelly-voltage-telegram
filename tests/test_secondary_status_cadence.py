@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import tempfile
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -88,6 +90,57 @@ class SecondaryStatusCadenceTests(unittest.TestCase):
         self.assertEqual(monitor.last_sent_secondary["L2"], (234.0, "online"))
         self.assertEqual(monitor.last_telegram, 115.0)
         self.assertFalse(self.due(130.0))
+
+    def test_periodic_update_serializes_due_check_and_acknowledgement(self):
+        """Concurrent refresh cannot reuse a decision made before an ACK."""
+        monitor = self.monitor
+        self.enable_adaptive()
+        self.set_phase("L2", 236.0)
+        entered = threading.Event()
+        release = threading.Event()
+
+        def deliver(*args):
+            entered.set()
+            if not release.wait(5):
+                raise TimeoutError("fixture delivery was not released")
+            return True
+
+        monitor.upsert_status_message = Mock(side_effect=deliver)
+        with (
+            patch.object(APP.time, "monotonic", return_value=110.0),
+            patch.object(APP, "channel_status_text", return_value="test"),
+            ThreadPoolExecutor(max_workers=2) as pool,
+        ):
+            first = pool.submit(monitor.update_status)
+            try:
+                self.assertTrue(entered.wait(5))
+                acquired = monitor.config_lock.acquire(blocking=False)
+                if acquired:
+                    monitor.config_lock.release()
+                self.assertFalse(acquired)
+                second = pool.submit(monitor.update_status)
+            finally:
+                release.set()
+            first.result(timeout=5)
+            second.result(timeout=5)
+        monitor.upsert_status_message.assert_called_once()
+        self.assertEqual(monitor.last_sent_secondary["L2"], (236.0, "online"))
+        self.assertEqual(monitor.last_telegram, 110.0)
+
+    def test_periodic_update_accepts_existing_config_lock(self):
+        """The periodic path can safely run within the polling lock."""
+        monitor = self.monitor
+        self.enable_adaptive()
+        self.set_phase("L3", 236.0)
+        monitor.upsert_status_message = Mock(return_value=True)
+        with (
+            monitor.config_lock,
+            patch.object(APP.time, "monotonic", return_value=110.0),
+            patch.object(APP, "channel_status_text", return_value="test"),
+        ):
+            monitor.update_status()
+        monitor.upsert_status_message.assert_called_once()
+        self.assertEqual(monitor.last_sent_secondary["L3"], (236.0, "online"))
 
     def enable_adaptive(self, minimum=10.0):
         """Opt into the native policy without relaxing a configured floor."""
