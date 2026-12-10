@@ -404,3 +404,26 @@ were inactive, update-check failed with status 200, emergency
 boot inactive, no queued matching jobs or updater-apply units.
 No production timers stopped, no live editor drain or source
 exchange performed. Local configuration staging remains open.
+
+## Auxiliary scheduling rehearsal and policy
+
+Gateway job job_01M9F2424A00HAA4E8VQXNPD9Q exit 0. Four temporary
+systemd timer/service pairs represented editor, forecast, backup
+and update check. Three timers started active and backup inactive.
+The check oneshot failed with exit 7; natural drain preserved
+the failure, verified zero service PIDs and no matching queued
+jobs. Exact preboot-abort schedule restoration kept backup
+inactive. A separate schedule-policy demonstration restored
+forecast/check without reactivating editor or backup; it was
+not authorization to proceed after the synthetic failed job.
+All temporary units and data were cleaned up.
+
+The pure auxiliary policy tests require a complete reviewed
+inventory, stopped timers, observed empty matching jobs/exec
+IDs and drained service state. An unchanged existing failure
+requires an exact invocation identity, not a blanket exception.
+The actual operator still needs to establish reliable invocation
+identity from systemd properties, persist the original timer
+set, and verify the selected recovery disposition independently.
+A verified candidate with native delivery accepted must not
+restart the temporary editor. No live scheduler state modified.

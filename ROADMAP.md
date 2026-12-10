@@ -1,3 +1,22 @@
+## 2026-12-10 — auxiliary schedule drain and restoration policy
+
+- Actual disposable systemd four-timer rehearsal: stop scheduling,
+  drain running oneshots, observe a newly failed task without
+  resetting it, restore exact prior active set on preboot abort.
+  Separately demonstrate accepted-candidate scheduling excludes
+  temporary editor and never activates previously inactive backup.
+  Gateway job job_01M9F2424A00HAA4E8VQXNPD9Q PASS.
+- Pure auxiliary evidence policy distinguishes unchanged pre-existing
+  failure from a new invocation failure, requires zero jobs and
+  Docker exec IDs, rejects incomplete inventory, restores schedules
+  only after independently accepted previous/candidate recovery.
+  Five synthetic test groups; no production service actions.
+- Previous editor drain CI 48467907308 PASS.
+- NEXT: integrate policy with actual operator observations, durable
+  schedule state, lock ownership, both markers and signed switch.
+  Local configuration preservation remains unqualified. No live
+  cutover, no change to signed rollback guard.
+
 ## 2026-12-10 — actual editor drain and auxiliary service audit
 
 - Actual temporary systemd timer/oneshot with a Docker exec process
