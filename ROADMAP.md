@@ -1,3 +1,38 @@
+## 2026-12-10 — actual runtime projection and release checker chain
+
+- Added supervised-runtime-checker-qa.py and four regression tests:
+  exact isolated projection credential path, stable actual runtime
+  observation before/after publication and checker acceptance,
+  canonical projection readback, fresh invocation and checker status.
+  Probe identity is not native monitor readiness or cutover authority.
+- 173 supervised tests PASS, pinned Ruff and full maintainability
+  PASS after test formatting corrections, Gateway job
+  job_01M9FMCVBZ00NX058523E4NJ83.
+- Exact published checkout 990091896aab595a24127eab29a7a7f1a9280baa:
+  actual isolated signed 0.5.29 image sleep probe, container ID
+  2b55349f47a35d6b4c2f90217e542fd711a3439ff6e9a7faefc5b7126fb1cf25,
+  invocation 13b24844c5144d01a619228edfee865a. Canonical projection
+  published to a disposable /run namespace; actual DynamicUser
+  checker loaded it directly with exact derived credential path.
+  Checker code/unit from exact retained signed source archive.
+  Checker invocation 8a7af46cfe244616b7999f50adccff82;
+  checked_at 2026-12-10T09:27:54.343160+00:00,
+  installed/latest 0.5.29-hw, available/auto_install false.
+  Real HTTPS GitHub check PASS; runtime/projection stable; temporary
+  unit/state/projection/container/clone removed. Exact published
+  regression 173 PASS and maintainability PASS. Gateway job
+  job_01M9FMEWHV00WSJKCK8AAJTVXH.
+- Started next stage: reviewed actual app media edit and health
+  paths. Added docs/QA_NATIVE_RECEIPT_INSTRUMENTATION_20261210.md
+  with design and acceptance gates for a distinct signed release.
+  No instrumentation implemented yet, no version/tag reservation.
+  NEXT implement bounded private receipt capture at actual transport
+  boundary, then qualify fresh instance/invocation binding and
+  sole-writer readiness. Do not conflate probe with native monitor.
+- Previous push/PR CI PASS. Production 0.5.27-hw healthy, zero
+  restarts, CT114 stopped. No production service changes or Telegram
+  actions; incident 1819 remains unresolved.
+
 ## 2026-12-10 — actual disposable runtime identity observation
 
 - Added supervised-runtime-identity-qa.py: read-only systemd/Docker
