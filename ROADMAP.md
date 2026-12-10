@@ -1,3 +1,22 @@
+## 2026-12-10 — state-bound adaptive photo handoff transaction
+
+- 71c2b0f full networkless regression 2741/2741 PASS and exact
+  push CI 48608533533 / PR CI 48608554323 PASS.
+- Live read-only audit still finds two distinct photo identities,
+  two pending intents, SQLite quick_check OK, both editor timers active.
+- Native reconciler provides read-only handoff planning, binding exact
+  old/new IDs, channel, phases, recovery state and review-evidence SHA.
+  Evidence authenticity and handoff authority are never inferred.
+- Integrated disposable transaction preserves the existing rescue,
+  rechecks the plan and writer state and atomically updates only the
+  intended photo identity/recovery keys. Production DB and handoff
+  CLI apply remain blocked.
+- Focused networkless regression 86/86 PASS; quality gate PASS.
+- NEXT: complete full isolated regression and exact-head CI; prepare
+  current read-only plan and review persistent writer quiescence,
+  pending intent disposition, specific owner approval and signed
+  release/rollback admission. No production changes.
+
 ## 2026-12-10 — independent editor identity audit
 
 - e0e3513 full local isolated regression 2736/2736 PASS.

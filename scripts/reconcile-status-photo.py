@@ -16,6 +16,7 @@ import sys
 import time
 from contextlib import closing, contextmanager
 from pathlib import Path
+from typing import NamedTuple
 
 import github_update as update
 
@@ -39,6 +40,45 @@ RETIRE_KEYS = (
 )
 
 
+class HandoffIntent(NamedTuple):
+    """Exact source, destination and separately reviewed evidence binding."""
+
+    old_photo: str
+    new_photo: str
+    channel: str
+    phases: tuple[str, ...]
+    evidence_sha256: str
+
+
+class HandoffPlan(NamedTuple):
+    """State and intent fingerprints; neither grants permission to write."""
+
+    recovery_fingerprint: str
+    fingerprint: str
+
+
+def handoff_options(parser: argparse.ArgumentParser) -> None:
+    """Expose a read-only plan without exposing the write transaction."""
+
+    parser.add_argument("--proposed-photo")
+    parser.add_argument("--confirmed-channel")
+    parser.add_argument("--review-evidence-sha256")
+
+
+def validate_handoff_options(parser, args) -> None:
+    """Prevent any combination of handoff planning with the live apply path."""
+
+    values = (
+        args.proposed_photo,
+        args.confirmed_channel,
+        args.review_evidence_sha256,
+    )
+    if any(value is not None for value in values) and (
+        not args.inspect or not all(values)
+    ):
+        parser.error("handoff requires inspect and all three handoff fields")
+
+
 def options() -> argparse.Namespace:
     """Read the operator-confirmed photo ID and explicit operating mode."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -50,7 +90,9 @@ def options() -> argparse.Namespace:
     mode.add_argument("--apply", action="store_true")
     parser.add_argument("--expect-fingerprint")
     parser.add_argument("--backup", type=Path)
+    handoff_options(parser)
     args = parser.parse_args()
+    validate_handoff_options(parser, args)
     if args.phases is None or "L1" not in args.phases:
         parser.error("--phases must include L1 and all configured phases")
     if not re.fullmatch(r"[1-9][0-9]{0,18}", args.confirmed_photo):
@@ -158,6 +200,39 @@ def inspect(
     return hashlib.sha256(encoded.encode()).hexdigest()
 
 
+def validate_handoff_intent(intent: HandoffIntent) -> None:
+    """Require positive IDs, a newer photo and a bounded evidence hash."""
+
+    for photo in (intent.old_photo, intent.new_photo):
+        if not re.fullmatch(r"[1-9][0-9]{0,18}", photo):
+            raise ValueError("handoff photo ID is invalid")
+    if int(intent.new_photo) <= int(intent.old_photo):
+        raise ValueError("handoff destination must be a newer photo")
+    if not re.fullmatch(r"-[1-9][0-9]{0,18}", intent.channel):
+        raise ValueError("handoff channel is invalid")
+    if not re.fullmatch(r"[a-f0-9]{64}", intent.evidence_sha256):
+        raise ValueError("handoff evidence digest is invalid")
+
+
+def inspect_handoff(
+    db: sqlite3.Connection, intent: HandoffIntent
+) -> HandoffPlan:
+    """Bind an independently reviewed intent to the settled recovery state."""
+
+    if not db.in_transaction:
+        raise ValueError("handoff inspection requires a SQLite snapshot")
+    validate_handoff_intent(intent)
+    recovery = inspect(db, intent.old_photo, intent.phases)
+    marker = read_meta(db).get("telegram_status_media_identity")
+    if marker != f"photo:{intent.channel}:{intent.old_photo}":
+        raise ValueError("handoff channel differs from stored photo identity")
+    encoded = json.dumps(
+        ("SVT_PHOTO_HANDOFF_V1", recovery, intent),
+        separators=(",", ":"),
+    ).encode()
+    return HandoffPlan(recovery, hashlib.sha256(encoded).hexdigest())
+
+
 def output_of(*command: str) -> str:
     """Query a named service or container with bounded output and time."""
     result = subprocess.run(
@@ -254,6 +329,61 @@ def commit_repair(args: argparse.Namespace, phases: tuple[str, ...]) -> str:
     return fingerprint
 
 
+def replace_handoff_identity(
+    db: sqlite3.Connection, intent: HandoffIntent
+) -> None:
+    """Replace only the inspected photo binding and retired recovery keys."""
+
+    db.executemany(
+        "UPDATE meta SET value=? WHERE key=?",
+        (
+            (intent.new_photo, "telegram_status_message_id"),
+            (
+                f"photo:{intent.channel}:{intent.new_photo}",
+                "telegram_status_media_identity",
+            ),
+        ),
+    )
+    db.executemany(
+        "DELETE FROM meta WHERE key = ?", ((key,) for key in RETIRE_KEYS)
+    )
+
+
+def commit_handoff(
+    database: Path,
+    backup: Path,
+    intent: HandoffIntent,
+    expected_fingerprint: str,
+) -> HandoffPlan:
+    """Exercise a guarded handoff on a disposable database, not production."""
+
+    validate_paths(database, backup)
+    if database.resolve() == LIVE_DB.resolve() or (
+        LIVE_DB.exists() and database.samefile(LIVE_DB)
+    ):
+        raise ValueError("production handoff is not enabled")
+    require_stopped_writers()
+    with closing(sqlite3.connect(database, timeout=5)) as db, db:
+        db.execute("PRAGMA synchronous=FULL")
+        db.execute("BEGIN IMMEDIATE")
+        plan = inspect_handoff(db, intent)
+        if plan.fingerprint != expected_fingerprint:
+            raise ValueError("handoff plan changed since inspection")
+        save_backup(
+            database,
+            backup,
+            plan.recovery_fingerprint,
+            intent.old_photo,
+            intent.phases,
+        )
+        require_stopped_writers()
+        if inspect_handoff(db, intent) != plan:
+            raise ValueError("handoff plan changed during backup")
+        replace_handoff_identity(db, intent)
+        require_stopped_writers()
+    return plan
+
+
 def apply_repair(args: argparse.Namespace, phases: tuple[str, ...]) -> str:
     """Restrict the write path to the stopped, locked production monitor."""
     if os.geteuid() != 0 or args.db != LIVE_DB:
@@ -265,6 +395,40 @@ def apply_repair(args: argparse.Namespace, phases: tuple[str, ...]) -> str:
         return commit_repair(args, phases)
 
 
+def read_inspection(args: argparse.Namespace, phases: tuple[str, ...]) -> dict:
+    """Read a legacy inspection or a non-authorizing handoff plan."""
+
+    validate_paths(args.db)
+    uri = args.db.as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True, timeout=5)) as db:
+        db.execute("PRAGMA query_only=ON")
+        db.execute("BEGIN")
+        if args.proposed_photo is None:
+            return {
+                "status": "INSPECTED",
+                "photo": args.confirmed_photo,
+                "fingerprint": inspect(db, args.confirmed_photo, phases),
+            }
+        intent = HandoffIntent(
+            args.confirmed_photo,
+            args.proposed_photo,
+            args.confirmed_channel,
+            phases,
+            args.review_evidence_sha256,
+        )
+        plan = inspect_handoff(db, intent)
+    return {
+        "status": "HANDOFF_PLAN_ONLY",
+        "old_photo": intent.old_photo,
+        "proposed_photo": intent.new_photo,
+        "fingerprint": plan.fingerprint,
+        "review_evidence_sha256": intent.evidence_sha256,
+        "evidence_authenticity_verified": False,
+        "handoff_authorized": False,
+        "database_modified": False,
+    }
+
+
 def main() -> int:
     """Report the inspected or repaired state without a Telegram API call."""
     args = options()
@@ -273,13 +437,13 @@ def main() -> int:
     )
     try:
         if args.apply:
-            fingerprint = apply_repair(args, phases)
+            result = {
+                "status": "APPLIED",
+                "photo": args.confirmed_photo,
+                "fingerprint": apply_repair(args, phases),
+            }
         else:
-            validate_paths(args.db)
-            uri = args.db.as_uri() + "?mode=ro"
-            with closing(sqlite3.connect(uri, uri=True, timeout=5)) as db:
-                db.execute("BEGIN")
-                fingerprint = inspect(db, args.confirmed_photo, phases)
+            result = read_inspection(args, phases)
     except (
         OSError,
         ValueError,
@@ -291,15 +455,7 @@ def main() -> int:
         )
         print(f"STATUS RECONCILIATION BLOCKED: {reason}", file=sys.stderr)
         return 3
-    print(
-        json.dumps(
-            {
-                "status": "APPLIED" if args.apply else "INSPECTED",
-                "photo": args.confirmed_photo,
-                "fingerprint": fingerprint,
-            }
-        )
-    )
+    print(json.dumps(result))
     return 0
 
 

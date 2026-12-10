@@ -96,3 +96,46 @@ showed edit activity for both identities and a Telegram 429 marker.
 
 No rebinding, marker deletion, message deletion, posting, timer stop
 or deployment was performed by this audit.
+
+## State-bound handoff transaction (source-only)
+
+The existing same-photo recovery path remains unchanged. The new
+read-only handoff planning mode takes the old ID, proposed newer ID,
+confirmed channel, all configured phases and a SHA256 digest of a
+separately reviewed evidence packet:
+
+```bash
+python3 scripts/reconcile-status-photo.py --inspect \
+  --db /path/to/status.sqlite3 --confirmed-photo 1222 \
+  --proposed-photo 1223 --confirmed-channel=-101 \
+  --phases L1 L2 L3 --review-evidence-sha256 "$EVIDENCE_SHA256"
+```
+
+The plan requires one consistent SQLite read transaction, the existing
+settled-recovery and pending-photo checks, exact channel match, and a
+newer positive message ID. Its fingerprint binds both recovery state
+and the full intent, including the evidence digest. Output does not
+include the channel identifier and explicitly reports
+`evidence_authenticity_verified=false` and `handoff_authorized=false`.
+A digest binds bytes; it does not authenticate their provenance or
+establish that an uncertain remote publication was resolved.
+
+The internal `commit_handoff` function is tested on disposable database
+fixtures only. It rejects the configured production database (including
+same-file aliases), requires the known writers to be stopped, opens
+BEGIN IMMEDIATE with synchronous=FULL, checks the exact plan, creates
+and validates a fresh exclusive rescue copy, rechecks the plan and
+writer state, replaces the two bound identity keys and retires only the
+existing recovery keys. A final writer check precedes commit; exceptions
+roll back the entire SQL transaction. It never posts or edits Telegram.
+
+No handoff write operation is exposed through the CLI. Combining the
+new planning flags with the existing same-photo --apply mode fails
+before touching SQLite. The disposable transaction does not establish
+a persistent systemd interlock, authenticate a review packet, authorize
+a production repair or waive the existing signed-rollback policy.
+
+Before enabling a production handoff, review the exact evidence,
+verify the pending publication disposition, obtain specific owner
+authorization, and qualify persistent editor quiescence and the common
+updater/writer-fence transaction on a disposable supervised installation.
