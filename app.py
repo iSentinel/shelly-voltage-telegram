@@ -30,6 +30,7 @@ import requests
 from loguru import logger
 from requests.auth import HTTPDigestAuth
 
+import adaptive_status
 from advanced_features import (
     backup_health,
     chart_png,
@@ -55,6 +56,7 @@ from notification_features import (
 )
 from outage_data_ua import read_snapshot
 from telegram_card_png import render_card_png
+from telegram_card_v5 import phase_measurements
 from telegram_channel_yasno import append_yasno_forecast
 from telegram_i18n import LANGUAGES, command_descriptions, duration_text, tr
 from telegram_widget_data import slots_from_community, widget_public_data
@@ -3809,10 +3811,111 @@ class Monitor:
             logger.warning("Telegram status recreation failed: {}", exc)
             return False
 
+    def adaptive_periodic_target(self):
+        """Allow only a verified existing three-phase v5 photo."""
+        if (
+            self.meter_type != "pro3em"
+            or os.getenv("TELEGRAM_GRAPHIC_STYLE") != "v5"
+            or not self.graphic_channel_opted_in()
+            or self.legacy_confirmation_pending()
+        ):
+            return None
+        stored = self.storage.get_meta(self.status_message_key())
+        chat = self.telegram.status_chat_id
+        if (
+            not self.valid_legacy_status_target(stored, chat)
+            or self.status_media_kind() != "photo"
+        ):
+            return None
+        pending = self.storage.get_meta("telegram_graphic_publish_pending")
+        if pending is not None and pending != f"{chat}:{stored}":
+            return None
+        if pending is None and self.storage.get_meta(
+            RECOVERY_ROTATION_PENDING_KEY
+        ):
+            return None
+        return int(stored), chat
+
+    def adaptive_schedule(self, target):
+        """Reset the comparison baseline after a different status action."""
+        state = getattr(self, "_adaptive_state", adaptive_status.empty())
+        if (
+            getattr(self, "_adaptive_target", None) != target
+            or state["last"] != self.last_status_success
+        ):
+            state = dict(
+                adaptive_status.empty(), blocked_until=state["blocked_until"]
+            )
+        self._adaptive_state = state
+        self._adaptive_target = target
+        return state
+
+    def adaptive_periodic_photo(self):
+        """Serialize only opt-in periodic edits; never create a new post."""
+        with self.config_lock, self.status_publish_lock:
+            target = self.adaptive_periodic_target()
+            if target is None:
+                return False
+            state = self.adaptive_schedule(target)
+            now = time.monotonic()
+            last = self.last_status_success
+            if (
+                now < state["blocked_until"]
+                or now < self.telegram._media_edit_blocked_until
+                or (
+                    last is not None
+                    and now - last
+                    < max(10, self.cfg.telegram_min_edit_interval)
+                )
+            ):
+                return True
+            try:
+                self.adaptive_edit_due(target, state, now)
+            except Exception as exc:
+                self._adaptive_state = adaptive_status.failed(
+                    state, time.monotonic()
+                )
+                logger.warning("Adaptive photo edit: {}", type(exc).__name__)
+            return True
+
+    def adaptive_edit_due(self, target, state, now):
+        """Schedule against exactly the same snapshot that will be rendered."""
+        card = json.loads(private_graphic_preview_state(self))
+        clock = time.time()
+        sample = adaptive_status.card_sample(phase_measurements(card, clock))
+        due, _ = adaptive_status.decide(state, sample, now)
+        if not due:
+            return
+        with tempfile.TemporaryDirectory(prefix="shelly-adaptive-") as folder:
+            image = Path(folder) / "status.png"
+            report = render_card_png(card, image, now=clock)
+            statuses = {phase: value[0] for phase, value in sample.items()}
+            if report.get("phases") != statuses:
+                raise ValueError("adaptive renderer phase mismatch")
+            current = adaptive_status.card_sample(
+                phase_measurements(card, time.time())
+            )
+            if current != sample or self.adaptive_periodic_target() != target:
+                raise ValueError("adaptive snapshot or target changed")
+            if (
+                self.telegram.edit_photo(target[0], image, "", target[1])
+                is not True
+            ):
+                raise ValueError("adaptive photo not confirmed")
+        self.finish_voltage_status_update()
+        self._adaptive_state = adaptive_status.confirmed(
+            sample, self.last_status_success
+        )
+
     def update_status(self) -> None:
         """Create or edit the stable Telegram message."""
 
         if not self.telegram.enabled:
+            return
+        if (
+            os.getenv("TELEGRAM_ADAPTIVE_STATUS_ENABLED") == "1"
+            and self.adaptive_periodic_photo()
+        ):
             return
         snap = self.state.snapshot()
         voltage = None if snap["voltage"] is None else float(snap["voltage"])
