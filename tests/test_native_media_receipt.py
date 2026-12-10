@@ -169,3 +169,51 @@ class NativeReceiptTests(unittest.TestCase):
                 self.assertNotIn(str(receipt[key]), public)
         self.assertNotIn("private-intent", public)
         self.assertIsNone(self.bot.take_native_receipt())
+
+    def test_rate_limit_prevents_retry_and_caption_fallback(self):
+        monitor = self.monitor()
+        result = self.response(429, ok=False)
+        result.json.return_value = dict(
+            ok=False, error_code=429, parameters={"retry_after": 125}
+        )
+        self.bot.edit_photo_caption = Mock()
+        with (
+            patch.object(APP.time, "monotonic", return_value=100.0),
+            self.assertRaises(APP.TelegramMediaRateLimited),
+        ):
+            monitor.edit_graphic_photo(1807, self.card, "QA", "photo")
+        self.bot.api_session.post.assert_called_once()
+        self.bot.edit_photo_caption.assert_not_called()
+        with (
+            patch.object(APP.time, "monotonic", return_value=224.9),
+            self.assertRaises(APP.TelegramMediaRateLimited),
+        ):
+            self.edit()
+        self.bot.api_session.post.assert_called_once()
+        self.assertIsNone(self.bot.take_native_receipt())
+        self.response()
+        with patch.object(APP.time, "monotonic", return_value=225.0):
+            self.assertTrue(self.edit())
+        self.bot.api_session.post.assert_called_once()
+        self.assertIsNone(self.bot.take_native_receipt())
+
+    def test_malformed_rate_limit_uses_safe_floor(self):
+        for retry in (None, True, -1, float("nan"), "bad", 5):
+            with self.subTest(retry=retry):
+                self.assertEqual(
+                    APP.media_retry_delay(
+                        {"parameters": {"retry_after": retry}}
+                    ),
+                    60.0,
+                )
+
+    def test_non_json_rate_limit_blocks_transport(self):
+        result = self.response(429)
+        result.json.side_effect = ValueError("private response")
+        with (
+            patch.object(APP.time, "monotonic", return_value=100.0),
+            self.assertRaises(APP.TelegramMediaRateLimited),
+        ):
+            self.edit()
+        self.assertEqual(self.bot._media_edit_blocked_until, 160.0)
+        self.assertIsNone(self.bot.take_native_receipt())

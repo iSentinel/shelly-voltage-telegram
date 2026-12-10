@@ -1533,6 +1533,23 @@ class TelegramPhotoRejected(RuntimeError):
     """Telegram explicitly rejected a photo upload without creating a post."""
 
 
+class TelegramMediaRateLimited(RuntimeError):
+    """A media edit is in a server-directed cooldown."""
+
+
+def media_retry_delay(payload):
+    """Respect finite server delay without the generic 30-second cap."""
+    params = payload.get("parameters") if isinstance(payload, dict) else None
+    delay = params.get("retry_after") if isinstance(params, dict) else None
+    if type(delay) not in (int, float):
+        return 60.0
+    try:
+        seconds = float(delay)
+    except (OverflowError, ValueError):
+        return 60.0
+    return max(60.0, seconds) if math.isfinite(seconds) else 60.0
+
+
 def checked_media_edit_response(payload: object, status: int) -> dict:
     """Require coherent HTTP and JSON outcomes for an existing photo edit."""
 
@@ -1664,6 +1681,7 @@ class Telegram:
         self.updates_session = requests.Session()
         self.api_lock = threading.Lock()
         self._native_receipt = None
+        self._media_edit_blocked_until = 0.0
         self.silent_default = cfg.telegram_silent_default
         self.quiet_enabled = True
         self.quiet_start_hour = cfg.telegram_quiet_start_hour
@@ -2056,6 +2074,12 @@ class Telegram:
         )
         try:
             with self.api_lock:
+                if time.monotonic() < getattr(
+                    self, "_media_edit_blocked_until", 0.0
+                ):
+                    raise TelegramMediaRateLimited(
+                        "Telegram media edit cooldown"
+                    )
                 observer = self._native_receipt
                 armed = observer is not None and observer.begin(
                     message_id, chat_id
@@ -2064,9 +2088,7 @@ class Telegram:
                 response = self._post_edit_bytes(
                     path.name, raw, media, message_id, chat_id
                 )
-                payload = checked_media_edit_response(
-                    response.json(), response.status_code
-                )
+                payload = self._checked_media_response(response)
                 if payload.get("ok") is True:
                     self.validate_edited_photo_receipt(
                         payload.get("result"), message_id, chat_id, caption
@@ -2078,6 +2100,21 @@ class Telegram:
             raise RuntimeError(
                 f"Telegram media edit failed: {type(exc).__name__}"
             ) from None
+
+    def _checked_media_response(self, response):
+        """Remember HTTP 429 before propagating a redacted typed failure."""
+        if response.status_code == 429:
+            try:
+                payload = response.json()
+            except ValueError:
+                payload = None
+            self._media_edit_blocked_until = (
+                time.monotonic() + media_retry_delay(payload)
+            )
+            raise TelegramMediaRateLimited("Telegram media edit rate limited")
+        return checked_media_edit_response(
+            response.json(), response.status_code
+        )
 
     def _post_edit_bytes(self, name, raw, media, message_id, chat_id):
         """Send one immutable byte buffer under the caller's API lock."""
@@ -3490,6 +3527,8 @@ class Monitor:
         chat = self.telegram.status_chat_id
         try:
             confirmed = self.telegram.edit_photo(message_id, photo, "", chat)
+        except TelegramMediaRateLimited:
+            raise
         except (RuntimeError, ValueError):
             if kind != "photo":
                 raise
