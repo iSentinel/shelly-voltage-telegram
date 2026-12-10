@@ -5,12 +5,14 @@ Adapter actions and native observations are simulated. No live deployment.
 """
 
 import runpy
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CORE = runpy.run_path(str(HERE / "supervised-lifecycle-qa.py"))
 SWITCH = CORE["SWITCH"]
 CHECKER = runpy.run_path(str(HERE / "supervised-checker-invocation-qa.py"))
+NATIVE = runpy.run_path(str(HERE / "supervised-native-evidence-qa.py"))
 
 
 def guard(root, plan, reviewed, checkpoint, phase):
@@ -34,10 +36,22 @@ def step(check, action, reason):
     CORE["require"](result, reason)
 
 
-def native(root, plan, reviewed, adapter, check):
+def native(root, plan, reviewed, adapter, check, previous_container):
     """Record verified only after both simulated native acknowledgements."""
+    started = time.monotonic_ns()
     step(check, adapter.start_candidate, "candidate start failed")
-    step(check, adapter.native_acceptance, "native acceptance failed")
+    check()
+    observed = adapter.native_acceptance()
+    finished = time.monotonic_ns()
+    check()
+    NATIVE["accept"](
+        plan["native_binding"],
+        plan["new"],
+        previous_container,
+        observed,
+        (started, finished),
+    )
+    check()
     SWITCH["JOURNAL"]["advance"](
         root / "transaction.json",
         plan["token"],
@@ -91,7 +105,9 @@ def finish(root, plan, reviewed, saved, adapter, checkpoint):
 
         version = plan["candidate_version"]
         CHECKER["CORE"]["version_tuple"](version)
-        native(root, plan, reviewed, adapter, check_native)
+        native(
+            root, plan, reviewed, adapter, check_native, saved["container_id"]
+        )
         stage = "auxiliary-acceptance"
         states = {k: v["state"] for k, v in saved["timers"].items()}
         auxiliary(states, adapter, check_verified, version)
