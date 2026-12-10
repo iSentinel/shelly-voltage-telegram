@@ -1,3 +1,31 @@
+## 2026-12-10 — structured native acceptance and fresh signed pair
+
+- Configured lifecycle no longer accepts a boolean native acknowledgement.
+  Reviewed native binding includes existing message identity, opaque chat
+  binding, retained intents and history-prefix digest. The observed new
+  container, invocation, readiness, fixture pair and exact edit receipt
+  must match; edit time is bounded by the operator monotonic interval.
+  Reject wrong message, fresh-send method, stale receipt, wrong history,
+  wrong pair, reused container and non-boolean acknowledgement fields.
+- Native evidence remains a synthetic QA contract. A real collector must
+  establish provenance, actual Telegram receipt, invocation linkage and
+  retained history-prefix digest; no signature inferred from fixture
+  hashes. No evidence of 1819 restoration from 1807 acknowledgement.
+- 138 supervised tests PASS, pinned Ruff and whole maintainability PASS.
+  Initial line-length and test-function-length issues corrected.
+  Gateway jobs job_01M9FBXJE200ZEZ9EJ9SS7Y0Q9 and exact published checkout
+  job_01M9FC08E500FGAQEE4B3TBXKV. Temporary clones removed.
+- Fresh real read-only signature verification in CT110 using retained
+  exact archive SHA256 d8611bbcc4e899fc176e3d565c108df72f1280bbba0d1594718a55acc45e7bdf,
+  exact release commit 40b86d98664de3b8b84864d343c1771dfd0e74cd and
+  OCI index sha256:aadedeb06e6b363ffa816ee6de00f62fe50110bccb500d2d24396efd239427ab:
+  source signature, OCI signature and attestations PASS.
+  Gateway job job_01M9FBZ7SP00S6HVWGHKB0S0HD. No authority inferred.
+- NEXT: implement independently observed history-prefix and native
+  receipt collector, then connect isolated real projection/checker.
+  Production remains 0.5.27-hw healthy, zero restarts; no live
+  deployment, secret read, Telegram mutation or incident 1819 resolution.
+
 ## 2026-12-10 — continuous configured acceptance lifecycle QA
 
 - Extended configured sealed-switch scope through native start and
