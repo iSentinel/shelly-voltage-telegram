@@ -2,11 +2,12 @@
 
 import hashlib
 import hmac
+import json
 import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from test_app import APP, config
 
@@ -111,4 +112,60 @@ class NativeReceiptTests(unittest.TestCase):
         self.bot._native_receipt._deadline = 1
         self.response()
         self.assertTrue(self.edit())
+        self.assertIsNone(self.bot.take_native_receipt())
+
+    def monitor(self):
+        """Attach the armed transport to a disposable three-phase monitor."""
+        monitor = APP.Monitor(
+            config(
+                database_path=self.card.with_suffix(".sqlite3"),
+                shelly_meter_type="pro3em",
+            )
+        )
+        monitor.storage.initialize()
+        monitor.telegram = self.bot
+        return monitor
+
+    def test_ready_meter_does_not_prove_delivery(self):
+        monitor = self.monitor()
+        with patch.object(APP.time, "time", return_value=1000.0):
+            for state in monitor.phase_states.values():
+                state.success(225.0, 50.0, 1.0)
+            self.assertEqual(APP.readiness(monitor)[0], 200)
+            delivery = APP.status_delivery_snapshot(monitor)
+        self.assertIsNone(delivery["last_success_age_seconds"])
+        self.assertIsNone(self.bot.take_native_receipt())
+
+    def test_private_receipt_is_not_public_health_evidence(self):
+        monitor = self.monitor()
+        monitor.storage.set_meta(
+            "telegram_graphic_publish_pending", "private-intent"
+        )
+        self.response()
+        self.assertTrue(self.edit())
+        with patch.object(APP.time, "time", return_value=1000.0):
+            monitor.state.success(225.0, 50.0, 1.0)
+            code, readiness = APP.readiness(monitor)
+            health = APP.service_snapshot(monitor)
+            metrics = APP.status_delivery_metrics(monitor)
+        self.assertEqual(code, 503)
+        self.assertEqual(readiness["unready_phases"], ["L2", "L3"])
+        self.assertTrue(
+            health["telegram_status_delivery"]["reconciliation_required"]
+        )
+        receipt = self.bot.take_native_receipt()
+        self.assertIsNotNone(receipt)
+        public = json.dumps([readiness, health, metrics])
+        for key in (
+            "nonce",
+            "invocation",
+            "instance",
+            "chat_binding",
+            "media_sha256",
+            "message_id",
+        ):
+            with self.subTest(key=key):
+                self.assertNotIn(key, public)
+                self.assertNotIn(str(receipt[key]), public)
+        self.assertNotIn("private-intent", public)
         self.assertIsNone(self.bot.take_native_receipt())
