@@ -50,6 +50,30 @@ class ObservationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             state(data)
 
+    def test_dormant_invocation(self):
+        """Empty identity is valid only for a completely idle unused unit."""
+        data = dict(
+            ActiveState="inactive",
+            Result="success",
+            MainPID="0",
+            ControlPID="0",
+            InvocationID="",
+            ExecMainStartTimestampMonotonic="0",
+            ExecMainExitTimestampMonotonic="0",
+        )
+        state = CORE["service_state"]
+        self.assertEqual(state(data)["invocation"], "0" * 32 + ":0:0")
+        for key, value in (
+            ("ActiveState", "failed"),
+            ("Result", "exit-code"),
+            ("MainPID", "1"),
+            ("ControlPID", "1"),
+            ("ExecMainStartTimestampMonotonic", "1"),
+            ("ExecMainExitTimestampMonotonic", "1"),
+        ):
+            with self.assertRaises(ValueError):
+                state(dict(data, **{key: value}))
+
     def test_jobs(self):
         """Empty output is valid, malformed or matching work is not idle."""
         parse = CORE["matching_jobs"]

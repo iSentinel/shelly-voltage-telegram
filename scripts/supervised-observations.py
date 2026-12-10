@@ -60,11 +60,27 @@ def number(raw):
     return int(raw)
 
 
+def dormant_invocation(data, start, end):
+    """Normalize only a completely idle unit with no recorded execution."""
+    if (
+        data["ActiveState"] != "inactive"
+        or data["Result"] != "success"
+        or start != 0
+        or end != 0
+        or number(data["MainPID"]) != 0
+        or number(data["ControlPID"]) != 0
+    ):
+        raise ValueError("missing invocation for non-dormant unit")
+    return "0" * 32
+
+
 def service_state(data):
     """Bind failures to invocation and monotonic execution timestamps."""
     identity = data["InvocationID"]
     start = number(data["ExecMainStartTimestampMonotonic"])
     end = number(data["ExecMainExitTimestampMonotonic"])
+    if identity == "":
+        identity = dormant_invocation(data, start, end)
     if not re.fullmatch(r"[a-f0-9]{32}", identity):
         raise ValueError("invalid invocation identity")
     if data["ActiveState"] == "failed" and (

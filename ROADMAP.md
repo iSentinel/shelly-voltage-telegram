@@ -1,3 +1,14 @@
+## 2026-12-10 — dormant auxiliary unit observation
+
+- Live emergency boot service has no InvocationID, zero execution
+  timestamps and PIDs, inactive state and success result.
+- Strict adapter accepts an empty identity only for that complete
+  dormant observation, normalizing to a zero invocation sentinel.
+  Missing identity for any other state still fails closed.
+- Regression covers six invalid empty-identity combinations.
+- NEXT: integrate full admission evidence under exclusive locks.
+  No timer or service mutation; configuration qualification open.
+
 ## 2026-12-10 — durable auxiliary schedule baseline
 
 - Immutable canonical private baseline, exact four timer roles with
