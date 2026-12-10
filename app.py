@@ -189,6 +189,7 @@ class Config:
     daily_summary_minute: int
     backup_dir: Path
     telegram_pin_status: bool
+    telegram_adaptive_status_enabled: bool = False
 
 
 def env_bool(name: str, default: bool = False) -> bool:
@@ -272,6 +273,9 @@ def telegram_settings() -> dict[str, object]:
         "telegram_status_chat_id": os.getenv(
             "TELEGRAM_STATUS_CHAT_ID", ""
         ).strip(),
+        "telegram_adaptive_status_enabled": env_bool(
+            "TELEGRAM_ADAPTIVE_STATUS_ENABLED", False
+        ),
         "telegram_interval": float(
             os.getenv("TELEGRAM_UPDATE_INTERVAL_SEC", "60")
         ),
@@ -2812,6 +2816,7 @@ class Monitor:
 
         self.last_sent_voltage: float | None = None
         self.last_sent_connectivity: str | None = None
+        self.last_sent_secondary: dict[str, tuple[float | None, str]] = {}
         self.last_telegram = 0.0
         self.last_status_success: float | None = None
         self.last_failure_log = 0.0
@@ -2870,6 +2875,7 @@ class Monitor:
                 self.restore_phase(phase)
             self.last_sent_voltage = None
             self.last_sent_connectivity = None
+            self.last_sent_secondary = {}
             self.last_telegram = 0.0
 
     def configure_phases(self) -> None:
@@ -3210,15 +3216,118 @@ class Monitor:
         if deleted:
             logger.info("Pruned {} old measurements", deleted)
 
-    def telegram_due(self, voltage: float | None, connectivity: str) -> bool:
+    def secondary_status_snapshot(
+        self,
+    ) -> dict[str, tuple[float | None, str]]:
+        """Capture independent secondary phase status for delivery tracking."""
+
+        result = {}
+        with self.config_lock:
+            for phase in self.active_phases():
+                if phase == "L1":
+                    continue
+                snap = self.phase_states[phase].snapshot()
+                connectivity = str(snap["connectivity"])
+                voltage = snap["voltage"] if connectivity == "online" else None
+                result[phase] = (
+                    None if voltage is None else float(voltage),
+                    connectivity,
+                )
+        return result
+
+    def secondary_status_changed(
+        self, current: dict[str, tuple[float | None, str]]
+    ) -> bool:
+        """Detect changes relative to the last acknowledged phase status."""
+
+        previous = self.last_sent_secondary
+        if current.keys() != previous.keys():
+            return True
+        for phase, (voltage, connectivity) in current.items():
+            old_voltage, old_connectivity = previous[phase]
+            if connectivity != old_connectivity:
+                return True
+            if voltage is None or old_voltage is None:
+                if voltage != old_voltage:
+                    return True
+            elif abs(voltage - old_voltage) >= self.cfg.significant_change:
+                return True
+        return False
+
+    def adaptive_phase_interval(
+        self,
+        previous: tuple[float | None, str | None],
+        current: tuple[float | None, str],
+    ) -> float:
+        """Choose a delay for one phase relative to acknowledged status."""
+
+        old_voltage, old_connectivity = previous
+        voltage, connectivity = current
+        stable = max(60.0, self.cfg.telegram_interval)
+        if connectivity != old_connectivity:
+            return 10.0
+        if connectivity != "online":
+            return stable
+        if voltage is None or old_voltage is None:
+            return stable if voltage == old_voltage else 10.0
+        if voltage_level(voltage, self.cfg) != voltage_level(
+            old_voltage, self.cfg
+        ):
+            return 10.0
+        delta = abs(voltage - old_voltage)
+        if delta >= 5.0:
+            return 10.0
+        if delta >= 2.0:
+            return 15.0
+        return stable
+
+    def adaptive_status_interval(
+        self,
+        voltage: float | None,
+        connectivity: str,
+        secondary: dict[str, tuple[float | None, str]],
+    ) -> float:
+        """Take the fastest required delay across all configured phases."""
+
+        interval = self.adaptive_phase_interval(
+            (self.last_sent_voltage, self.last_sent_connectivity),
+            (voltage, connectivity),
+        )
+        if secondary.keys() != self.last_sent_secondary.keys():
+            return 10.0
+        for phase, current in secondary.items():
+            interval = min(
+                interval,
+                self.adaptive_phase_interval(
+                    self.last_sent_secondary[phase], current
+                ),
+            )
+        return interval
+
+    def telegram_due(
+        self,
+        voltage: float | None,
+        connectivity: str,
+        secondary: dict[str, tuple[float | None, str]] | None = None,
+    ) -> bool:
         """Return whether the stable Telegram status should be updated."""
 
         elapsed = time.monotonic() - self.last_telegram
         if elapsed < self.cfg.telegram_min_edit_interval:
             return False
+        if self.cfg.telegram_adaptive_status_enabled:
+            if secondary is None:
+                secondary = self.secondary_status_snapshot()
+            return elapsed >= self.adaptive_status_interval(
+                voltage, connectivity, secondary
+            )
         if self.last_sent_connectivity != connectivity:
             return True
         if elapsed >= self.cfg.telegram_interval:
+            return True
+        if secondary is None:
+            secondary = self.secondary_status_snapshot()
+        if self.secondary_status_changed(secondary):
             return True
         if voltage is None or self.last_sent_voltage is None:
             return voltage is not None
@@ -3668,7 +3777,8 @@ class Monitor:
         snap = self.state.snapshot()
         voltage = None if snap["voltage"] is None else float(snap["voltage"])
         connectivity = str(snap["connectivity"])
-        if not self.telegram_due(voltage, connectivity):
+        secondary = self.secondary_status_snapshot()
+        if not self.telegram_due(voltage, connectivity, secondary):
             return
         if connectivity == "online" and self.storage.get_meta(
             RECOVERY_ROTATION_PENDING_KEY
@@ -3692,6 +3802,7 @@ class Monitor:
             self.ensure_status_pinned(int(latest_id))
         self.last_sent_voltage = voltage
         self.last_sent_connectivity = connectivity
+        self.last_sent_secondary = secondary
         self.last_telegram = time.monotonic()
         self.last_status_success = self.last_telegram
 
@@ -4175,6 +4286,7 @@ class Monitor:
         snap = self.state.snapshot()
         self.last_sent_voltage = snap["voltage"]
         self.last_sent_connectivity = str(snap["connectivity"])
+        self.last_sent_secondary = self.secondary_status_snapshot()
         self.last_telegram = time.monotonic()
         self.last_status_success = self.last_telegram
 

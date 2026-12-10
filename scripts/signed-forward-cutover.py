@@ -28,6 +28,10 @@ MONITOR = "shelly-voltage-compose.service"
 SUPERVISOR = "shelly-voltage-supervised.service"
 PHOTO_TIMER = "shelly-incident-photo-refresh.timer"
 PHOTO_SERVICE = "shelly-incident-photo-refresh.service"
+INCIDENT_MIRROR_UNITS = (
+    "shelly-incident-mirror.timer",
+    "shelly-incident-mirror.service",
+)
 RELEASE_CHECK_SERVICE = "shelly-voltage-update-check.service"
 RELEASE_CHECK_TIMER = "shelly-voltage-update-check.timer"
 CONTAINER = "shelly-voltage-bot"
@@ -343,6 +347,14 @@ def state_of(unit: str) -> str:
     return run("systemctl", "show", "-p", "ActiveState", "--value", unit)
 
 
+def require_inactive_incident_mirror() -> None:
+    """Require operator quiescence of the separately managed mirror."""
+
+    for unit in INCIDENT_MIRROR_UNITS:
+        if state_of(unit) != "inactive":
+            raise ValueError("temporary incident mirror is not inactive")
+
+
 def wait_stopped(unit: str) -> None:
     """Allow an existing edit to finish without interrupting its request."""
     for _ in range(20):
@@ -542,6 +554,7 @@ def installed_runtime(
     """Check the sole startup owner and its exact running release."""
     if paths.marker.exists() or paths.marker.is_symlink():
         raise ValueError("a different update is already pending")
+    require_inactive_incident_mirror()
     safe_path(paths.state, folder=True)
     database = paths.database.lstat()
     if not stat.S_ISREG(database.st_mode) or database.st_nlink != 1:
@@ -645,6 +658,7 @@ def archived_monitor_inputs(
 
 def rollback_preflight(paths: Layout, args: argparse.Namespace) -> dict:
     """Report a potential rollback pair without stopping the live writer."""
+    require_inactive_incident_mirror()
     if not PHOTO_PATTERN.fullmatch(args.photo):
         raise ValueError("the confirmed photo ID is invalid")
     proposed = signed_candidate(args)
@@ -1045,6 +1059,7 @@ def clear_marker(paths: Layout, work: Path) -> None:
 
 def freeze(paths: Layout, work: Path, saved: dict) -> None:
     """Stop the photo editor and block autonomous startup before the swap."""
+    require_inactive_incident_mirror()
     pause_release_check(saved.get("release_timer", {}))
     if saved["timer_active"]:
         run("systemctl", "stop", PHOTO_TIMER)
@@ -1429,6 +1444,7 @@ def open_candidate_gate(paths: Layout, work: Path, saved: dict) -> None:
 
 def start_candidate(paths: Layout, work: Path, saved: dict) -> None:
     """Start the coherent pair and leave it intact on verification failure."""
+    require_inactive_incident_mirror()
     supervised = saved.get("supervised", False)
     run(
         "systemctl", "start", SUPERVISOR if supervised else MONITOR, timeout=65

@@ -102,6 +102,57 @@ class TelegramIdentityAuditTests(unittest.TestCase):
             json.loads(result.stdout)["reason"], "publication_pending"
         )
 
+    def test_different_mirror_target_blocks_even_without_pending(self):
+        """A valid stored status is insufficient when an editor differs."""
+        before = hashlib.sha256(self.db.read_bytes()).digest()
+        result = self.run_audit("--jsonl", "--mirror-target", "102")
+        self.assertEqual(result.returncode, 1)
+        parsed = json.loads(result.stdout)
+        self.assertEqual(parsed["reason"], "mirror_target_mismatch")
+        self.assertEqual(parsed["mirror_target"], "102")
+        self.assertFalse(parsed["mirror_target_matches_status"])
+        self.assertFalse(parsed["handoff_authorized"])
+        self.assertFalse(parsed["database_modified"])
+        self.assertNotIn("-100999", result.stdout)
+        self.assertEqual(hashlib.sha256(self.db.read_bytes()).digest(), before)
+
+    def test_mirror_mismatch_keeps_pending_count(self):
+        """Report both divergence and unresolved publication evidence."""
+        self.set_meta("telegram_graphic_publish_pending", "-100999:101")
+        self.set_meta("telegram_recovery_rotation_pending_at", "123")
+        result = self.run_audit("--jsonl", "--mirror-target", "102")
+        parsed = json.loads(result.stdout)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(parsed["reason"], "mirror_target_mismatch")
+        self.assertEqual(parsed["pending_count"], 2)
+        self.assertNotIn("-100999", result.stdout)
+
+    def test_matching_mirror_does_not_clear_pending(self):
+        """Even matching IDs do not establish recipient or send certainty."""
+        self.set_meta("telegram_graphic_publish_pending", "-100999:101")
+        result = self.run_audit("--jsonl", "--mirror-target", "101")
+        parsed = json.loads(result.stdout)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(parsed["reason"], "publication_pending")
+        self.assertTrue(parsed["mirror_target_matches_status"])
+        self.assertFalse(parsed["handoff_authorized"])
+
+    def test_matching_mirror_is_observation_not_authorization(self):
+        """A matching clear binding still is not a deployment approval."""
+        result = self.run_audit("--jsonl", "--mirror-target", "101")
+        self.assertEqual(result.returncode, 0)
+        parsed = json.loads(result.stdout)
+        self.assertTrue(parsed["mirror_target_matches_status"])
+        self.assertFalse(parsed["handoff_authorized"])
+
+    def test_invalid_mirror_target_fails_closed(self):
+        """Malformed or oversized targets cannot be treated as identities."""
+        for target in ("0", "-1", "01", "1" * 20, "abc", "١"):
+            with self.subTest(target=target):
+                result = self.run_audit("--jsonl", "--mirror-target", target)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+
     def test_zero_message_id_fails(self) -> None:
         """Reject an invalid status reference."""
 

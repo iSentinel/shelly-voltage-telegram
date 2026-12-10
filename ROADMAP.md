@@ -1,3 +1,78 @@
+## 2026-12-10 — state-bound adaptive photo handoff transaction
+
+- 71c2b0f full networkless regression 2741/2741 PASS and exact
+  push CI 48608533533 / PR CI 48608554323 PASS.
+- Live read-only audit still finds two distinct photo identities,
+  two pending intents, SQLite quick_check OK, both editor timers active.
+- Native reconciler provides read-only handoff planning, binding exact
+  old/new IDs, channel, phases, recovery state and review-evidence SHA.
+  Evidence authenticity and handoff authority are never inferred.
+- Integrated disposable transaction preserves the existing rescue,
+  rechecks the plan and writer state and atomically updates only the
+  intended photo identity/recovery keys. Production DB and handoff
+  CLI apply remain blocked.
+- Focused networkless regression 86/86 PASS; quality gate PASS.
+- NEXT: complete full isolated regression and exact-head CI; prepare
+  current read-only plan and review persistent writer quiescence,
+  pending intent disposition, specific owner approval and signed
+  release/rollback admission. No production changes.
+
+## 2026-12-10 — independent editor identity audit
+
+- e0e3513 full local isolated regression 2736/2736 PASS.
+  Push CI 48599817679 PASS; PR CI 48599838160 PASS after retry.
+  First PR attempt failed during required font installation because
+  its runner did not expose the Ubuntu package repositories.
+  No font or CI verification was bypassed.
+- Published v0.5.27-hw and v0.5.30-hw signed source/OCI and
+  attestations PASS; live pinned digest matches v0.5.27-hw.
+- Exact public embed checks confirm two distinct PHOTO identities.
+  Mirror creation/edit receipts refer to the newer post; SQLite
+  and pending publication refer to the older one.
+- Read-only mirror-aware status audit detects divergence, preserves
+  pending counts and never authorizes handoff. Live exit 1,
+  mirror_target_mismatch, pending_count 2, SQLite quick_check OK.
+- Networkless focused regression 74/74 PASS; quality gate PASS.
+- NEXT: full isolated regression and exact-head CI for audit change.
+  Review explicit single-writer reconciliation transaction and
+  signed release/rollback admission. Production unchanged.
+
+## 2026-12-10 — adaptive release compatibility and mirror fence
+
+- a01b843 full networkless regression 2732/2732 PASS with required
+  fonts; exact push CI 48593676227 and PR CI 48593776359 PASS.
+- Unsigned candidate archive reproducible; source structure, privacy
+  and version checks PASS. No signing or new tag.
+- Exact rollback guard compares 28 monitor inputs with v0.5.27-hw
+  and v0.5.30-hw; only app.py differs. Strict manual rollback BLOCKED.
+- Eight synthetic cross-version SQLite stage checks PASS, preserving
+  history, outage closure, PHOTO identity and pending markers.
+- Production read-only: healthy, phases online, no open outage.
+  Temporary mirror target differs from persisted ID, pending graphic
+  and recovery intents remain, both temporary editor timers active.
+- Source-only guard includes incident-mirror timer/service in photo
+  repair and signed cutover quiescence checks. No automatic stop.
+- Focused networkless regression 60/60 PASS; quality gate PASS.
+- NEXT: full isolated regression and exact-head CI; then reviewed
+  single-writer reconciliation, exact release approval, signed pair
+  and supervised update/recovery acceptance. Do not activate yet.
+
+## 2026-12-10 — native adaptive status cadence (source-only QA)
+
+- Source based on v0.5.30-hw PR #524 merge; local release parent
+  c03b288 has no file difference from 8bb2543.
+- Phase-aware acknowledged status baseline, including L2/L3 connectivity
+  and changes; source-only first stage c1f8388, networkless 29/29 PASS.
+- Opt-in native 10/15/60-second scheduling across all configured phases,
+  with configurable minimum floor and existing 429/publication guards.
+- Networkless targeted regression 125/125 PASS; Ruff 0.14.2, complete
+  project quality gate and git diff --check PASS.
+- Production remains v0.5.27-hw, healthy, zero restarts on inspection;
+  the temporary incident mirror is active. No production changes.
+- NEXT: full isolated regression, exact-revision CI, signed release and
+  supervised update/rollback admission. Coordinate a single authorized
+  Telegram writer before native activation.
+
 ## 2026-12-06 — Telegram photo edit retry delay
 
 - Based on the published v0.5.29-hw source at 40b86d9. Gateway reported

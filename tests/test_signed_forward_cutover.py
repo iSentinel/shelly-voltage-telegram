@@ -390,6 +390,51 @@ class ForwardCutoverTests(unittest.TestCase):
         )
         return args, pair
 
+    def test_incident_mirror_blocks_capture_before_mutation(self):
+        """An independent editor must be quiesced by the operator."""
+        for unit in CUTOVER.INCIDENT_MIRROR_UNITS:
+            with self.subTest(unit=unit):
+                self.calls.clear()
+                with (
+                    patch.object(
+                        CUTOVER,
+                        "state_of",
+                        side_effect=lambda name: (
+                            "active" if name == unit else "inactive"
+                        ),
+                    ),
+                    self.assertRaisesRegex(ValueError, "incident mirror"),
+                ):
+                    CUTOVER.capture(self.paths, self.work, NEW, PHOTO)
+                self.assertEqual(self.calls, [])
+                self.assertFalse((self.work / "transaction.json").exists())
+                self.assert_history([222])
+
+    def test_incident_mirror_blocks_rollback_preflight(self):
+        """Do not advertise rollback readiness while a mirror can write."""
+        args, _pair = self.rollback_pair()
+        with (
+            patch.object(CUTOVER, "state_of", return_value="activating"),
+            patch.object(CUTOVER, "signed_candidate") as candidate,
+            self.assertRaisesRegex(ValueError, "incident mirror"),
+        ):
+            CUTOVER.rollback_preflight(self.paths, args)
+        candidate.assert_not_called()
+        self.assert_history([222])
+
+    def test_incident_mirror_rechecked_before_freeze_and_start(self):
+        """A newly active mirror blocks both points without a service call."""
+        for method in (CUTOVER.freeze, CUTOVER.start_candidate):
+            with self.subTest(method=method.__name__):
+                self.calls.clear()
+                with (
+                    patch.object(CUTOVER, "state_of", return_value="active"),
+                    self.assertRaisesRegex(ValueError, "incident mirror"),
+                ):
+                    method(self.paths, self.work, {})
+                self.assertEqual(self.calls, [])
+                self.assert_history([222])
+
     def test_rollback_preflight_reads_live_state_without_a_lease_or_write(
         self,
     ):
