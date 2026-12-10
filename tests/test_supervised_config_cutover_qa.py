@@ -6,6 +6,7 @@ import runpy
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = runpy.run_path(str(ROOT / "scripts/supervised-config-cutover-qa.py"))
@@ -142,6 +143,66 @@ class ConfigCutoverTests(unittest.TestCase):
         self.assertEqual(
             SWITCH["installed"](self.root, True), self.plan["old"]
         )
+
+    def inject_boundary(self, fault):
+        """Inject a fault inside the actual switch, not before admission."""
+        original = SWITCH["switch"]
+
+        def wrapped(root, plan, reviewed, target, checkpoint):
+            def observe(point):
+                for lock in self.locks:
+                    with (
+                        lock.open("rb+") as stream,
+                        self.assertRaises(BlockingIOError),
+                    ):
+                        fcntl.flock(
+                            stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB
+                        )
+                fault(point)
+                checkpoint(point)
+
+            return original(root, plan, reviewed, target, observe)
+
+        return patch.dict(SWITCH, switch=wrapped)
+
+    def assert_preboot(self):
+        self.assertEqual(
+            SWITCH["phase"](self.root, self.plan, self.reviewed), "preboot"
+        )
+
+    def test_config_after_exchange(self):
+        def fault(point):
+            if point == "source":
+                (self.root / "live/source/.env").write_text("foreign")
+
+        with self.inject_boundary(fault), self.assertRaises(ValueError):
+            self.run_cutover()
+        self.assert_preboot()
+
+    def test_lock_replaced_before_journal(self):
+        def fault(point):
+            if point == "before-journal":
+                self.locks[0].rename(self.locks[0].with_suffix(".old"))
+                self.locks[0].touch(mode=0o600)
+
+        with self.inject_boundary(fault), self.assertRaises(ValueError):
+            self.run_cutover()
+        self.assert_preboot()
+
+    def test_parent_replaced_after_exchange(self):
+        def fault(point):
+            if point == "source":
+                (self.root / "stage").rename(self.root / "retired")
+                (self.root / "stage").mkdir(mode=0o700)
+
+        with self.inject_boundary(fault), self.assertRaises(ValueError):
+            self.run_cutover()
+        self.assert_preboot()
+
+    def test_unchecked_switch_denied(self):
+        with self.assertRaises(ValueError):
+            SWITCH["switch"](self.root, self.plan, self.reviewed, "new")
+        self.assert_preboot()
 
     def test_busy_no_stage(self):
         with (
