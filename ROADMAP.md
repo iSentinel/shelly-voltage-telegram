@@ -1,3 +1,17 @@
+## 2026-12-10 — actual dual-lock scope for QA admission
+
+- Hold both existing private disposable lock inodes in operator/updater
+  order throughout two observations and integrated classifier review.
+  Derive lock flags inside the scope, reject caller assertions,
+  recheck inode continuity and unwind partial acquisition.
+- Five real flock/filesystem test groups with synthetic admission
+  evidence. Review result is not deployment authority. No live lock,
+  marker, unit, container or database changes.
+- Previous admission CI 48474148272 PASS.
+- NEXT: full operator lifecycle using the real production namespace;
+  independently qualify local configuration and actual editor receipt.
+  This module is deliberately QA-only, not a deployment command.
+
 ## 2026-12-10 — integrated sealed preboot evidence classifier
 
 - Compose immutable schedule baseline and durable phase journal with
