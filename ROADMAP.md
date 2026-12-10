@@ -1,3 +1,59 @@
+## 2026-12-10 — native adaptive status and media cooldown
+
+- Live mirror 1827 observed after adaptive activation: 22 confirmed
+  edits (1 initial, 2 stable heartbeat, 19 voltage-medium), 43
+  skipped updates (39 stable and 4 voltage-medium). Both incident
+  timers active, production healthy, zero restarts. No actual 429
+  or rapid >=5 V transition observed in that sample.
+- Source transport now handles HTTP 429 even with malformed JSON,
+  remembers a monotonic media-edit cooldown under the API lock,
+  respects the finite retry_after without the generic 30 s cap
+  (60 s floor), and rejects immediate caption fallback. Three
+  added native receipt tests. Initial SIM117 lint failure fixed;
+  full quality.sh and 67 targeted tests PASS, Gateway job
+  job_01M9GAHCRY00EXA4T1NAMQYM7Q. Atomic code commit
+  b040194a080c0fbc0c93c957c5db4781b3112d5f.
+- Moved the shared adaptive policy to adaptive_status.py; old
+  scripts/adaptive-mirror-policy.py remains a compatibility loader,
+  not a standalone policy payload. Existing live overlay unchanged.
+  Native opt-in TELEGRAM_ADAPTIVE_STATUS_ENABLED=0 by default;
+  requires Pro3EM, v5, both graphic gates, exact existing photo
+  binding and compatible pending intent. When no graphic pending
+  but recovery rotation is pending, the previous path is retained.
+  Under config/status publication locks, compare renderer phase
+  snapshot with last confirmed edit; no render on stable skip,
+  recheck snapshot freshness/target before upload. Exact photo
+  edit True alone advances baseline; no caption fallback, pin,
+  create, delete or intent mutation in this adaptive branch.
+  Minimum configured edit interval is still respected (10 s
+  floor); poll cadence constrains realized latency.
+- Three native integration tests use actual Monitor.update_status,
+  disposable SQLite, actual PNG renderer, synthetic phase samples
+  and mocked edit transport. Secondary changes, stable skips,
+  failure/backoff, foreign pending and recovery routing covered.
+  First maintainability failure (42-line test setUp) corrected.
+  111 targeted tests and full quality.sh PASS, job
+  job_01M9GAYCFC00G2AMK4VJ1C3EY8. Atomic nine-file commit
+  6b5ee3ae1a761a990004160ed7554887d247e68b; all Git blobs match
+  tested bytes, module included in release and quality manifests.
+- Exact published checkout job job_01M9GB36A300TGAJC2ZFECWX3S:
+  full quality gate PASS (400 files), 203 supervised, 7 policy,
+  3 native adaptive, 34 graphic lifecycle, 11 receipt, 56 media
+  transport tests PASS (314 total). Release reproducibility,
+  private path exclusion and invalid-input rejection PASS.
+  Disposable archives, checkout and containers cleaned. No release
+  tag/image publication or production startup/config mutation.
+  Production v0.5.27-hw healthy restart=0, both incident timers
+  active, CT114 stopped.
+- NEXT: qualify concurrent periodic/event updates, cooldown across
+  target changes, stale/zero phase boundaries and exact multipart
+  with the native adaptive branch; then integrate into the actual
+  observer lifecycle, reconcile canonical 1807 vs mirror 1827
+  under reviewed admission, and prepare a distinct signed release.
+  Full monitor startup and persistent production cutover remain
+  unqualified. Adaptive branch is source-only, not enabled live.
+  No automatic rebind, new post or change to existing timers.
+
 ## 2026-12-10 — adaptive refresh for monitored mirror 1827
 
 - Added scripts/adaptive-mirror-policy.py and seven deterministic
