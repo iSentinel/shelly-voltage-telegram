@@ -1,3 +1,40 @@
+## 2026-12-10 — sealed IPC receipt provenance
+
+- Added explicit sqlite-ipc-v2 disposable mode, retaining legacy
+  sqlite-transport-v1 only for its prior QA coverage. Sealed nonce
+  and instance required before switch; no existing proof permitted.
+  Actual IPC packet is consumed by the receiver, not supplied as an
+  adapter delivery dictionary. Runtime/peer association is still
+  a controlled QA mapping, not actual production supervisor proof.
+- Preserve validated delivery, reviewed attempt, PID/UID/GID,
+  process start tick and time namespace, container/invocation,
+  retained history and monotonic interval in private canonical
+  native-receipt-proof.json tied to token and reviewed plan SHA.
+  Atomic create/fsync/readback before verified; recheck proof bytes,
+  live peer and continuous transaction boundary at journal publication.
+  A failed post-switch attempt remains forward-only; an orphan proof
+  is not a verified journal and must not authorize resumption.
+- Three new test methods: real subprocess SCM_CREDENTIALS with both
+  actual fixture locks, seven fault subcases (wrong nonce, wrong
+  peer, peer death, late death, history loss, late intent drift,
+  runtime drift), direct pre-publication proof tamper rejection.
+  Synthetic packet/monitor identity, real SQLite and filesystem.
+  185 supervised tests PASS; Ruff and whole maintainability PASS
+  after shortening two docstrings and hardening publication boundary.
+  Gateway job job_01M9FPEWCE009N0JVB99XRQCJG.
+- Atomic code commit 4092156ceef505cb160d63f483cb4512d70afb30,
+  all four files verified byte-identical to tested output.
+  Exact published checkout job job_01M9FPHE780069P3ZDWN8W26AV:
+  185 tests PASS, quality PASS, disposable clones and child
+  processes cleaned; previous push/PR CI PASS.
+- NEXT: actual isolated launcher binding to systemd/Docker process,
+  independently prove candidate instance and fresh invocation,
+  qualify monitor readiness and sole writer. Need crash/recovery
+  qualification of proof/journal pair and distinct signed version.
+  No production startup integration, service changes, Telegram
+  actions or tag mutation. Production 0.5.27-hw healthy with
+  zero restarts; CT114 stopped; incident 1819 unresolved.
+
 ## 2026-12-10 — private one-shot receipt channel QA
 
 - Added supervised-private-receipt-qa.py: unnamed Linux AF_UNIX
