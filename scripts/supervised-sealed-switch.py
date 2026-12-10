@@ -130,6 +130,13 @@ def exchange_source(root, plan, target):
         EXCHANGE["exchange_directories"](source, other, expected)
 
 
+def boundary_callback(plan, checkpoint):
+    """Configured source exchange must supply its boundary guard."""
+    if "admission" in plan and checkpoint is None:
+        raise ValueError("configured switch requires boundary checks")
+    return checkpoint or (lambda _: None)
+
+
 def switch(root, plan, reviewed, target, checkpoint=None):
     """Complete one sealed preboot switch or restore, never open gates."""
     require_seal(root, plan, reviewed)
@@ -139,7 +146,7 @@ def switch(root, plan, reviewed, target, checkpoint=None):
     ):
         raise ValueError("outside preboot window")
     require_pairs(root, plan)
-    notify = checkpoint or (lambda _: None)
+    notify = boundary_callback(plan, checkpoint)
     notify("before-source")
     exchange_source(root, plan, target)
     notify("source")
