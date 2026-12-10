@@ -1,3 +1,18 @@
+## 2026-12-10 — actual checker evidence validation
+
+- Gateway job job_01M9F8Q37100YZ35W8XETK0HWD PASS. Executed the exact
+  checker source from signed release commit 40b86d98664d as nobody
+  with synthetic credentials, disposable output and real GitHub HTTPS.
+- Independent invocation interval 06:02:21.397032–06:02:21.851053 UTC;
+  reported checked_at 06:02:21.827237 UTC. Stdout and persisted JSON
+  matched; new validator accepted exact installed/latest 0.5.29-hw,
+  available=false and auto_install=false. Temporary directory removed.
+- This qualifies actual report validation, not a fresh signature check,
+  derived systemd unit installation, complete signed cutover or local
+  configuration preservation. No Production actions or credentials.
+- NEXT: bind actual unit identity and invocation evidence to the
+  lifecycle adapter; qualify local configuration separately.
+
 ## 2026-12-10 — exact checker unit and fresh report contract QA
 
 - Branch from exact synthetic lifecycle checkpoint 400793856484;
