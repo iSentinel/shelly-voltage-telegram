@@ -1,3 +1,35 @@
+## 2026-12-10 — actual disposable runtime identity observation
+
+- Added supervised-runtime-identity-qa.py: read-only systemd/Docker
+  collector restricted to disposable svt-runtime-qa-* names.
+  Require active transient Type=exec service, no restart policy,
+  nonzero invocation/PID/start timestamp, exact pinned OCI reference,
+  image config ID/revision/version, matching invocation label,
+  running state, zero restarts, network none, readonly root and no
+  mounts. Bracket Docker inspection with two systemd observations.
+- Five new regression methods, 169 supervised tests PASS, pinned
+  Ruff and whole maintainability PASS following function refactor.
+  Gateway job job_01M9FM16CF008EHFZ5PH6EZG2G.
+- Actual disposable transient service in CT110 ran exact signed
+  0.5.29 image with a sleep probe, no network, credentials or mounts.
+  Actual invocation 967b3a4facbe47368e99264f20fe5388, container
+  1e4a8c0e436dc1699453717529cdee3a19e67b6160e17dd11013aa73dcee41a8,
+  immutable image ID sha256:b4e61c21b0bffc23a28cc539e768179b9d05b39cbf2a6c923fe9ed5b9d662d3a,
+  started 2026-12-10T09:21:14.816637879Z. Two equal observations;
+  wrong image denied. Exact published checkout 35488df4972e6b539e8afa7d89d251b604afdc49
+  passed all 169 tests and maintainability; disposable container
+  removed, temporary clone cleanup. Gateway job
+  job_01M9FM2TRJ00CAPFB9YCNDM3V1 PASS.
+- This proves isolated identity observation only, not actual monitor
+  readiness, sole writer, authenticated receipt or Production
+  supervisor ownership. Invocation label is set by controlled QA
+  launcher; no independent proof against a privileged spoofing actor.
+- NEXT: integrate isolated identity with actual projection/checker
+  lifecycle, and qualify receipt instrumentation for a new signed
+  version. Keep original 0.5.29 tag intact; Production 0.5.27-hw
+  healthy, zero restarts, CT114 stopped. No Telegram mutation or
+  incident 1819 resolution.
+
 ## 2026-12-10 — native observer under continuous transaction leases
 
 - Added explicit sealed sqlite-transport-v1 QA mode. Bind actual
