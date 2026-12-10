@@ -1,3 +1,20 @@
+## 2026-12-10 — exact signed full monitor loop qualification
+
+- Exact signed 0.5.29 image, actual app.main and writer lease,
+  network none, synthetic private SQLite and loopback HTTP fixture.
+  Only Telegram base URL redirected; actual polling, PNG renderer,
+  requests sessions, multipart uploads and receipt checks exercised.
+- Initial media rejection followed by same-photo caption fallback,
+  then two confirmed PNG edits. Three phases ready, HTTP 200;
+  11 measurements per phase. Both unresolved intent records and
+  exact photo identity unchanged; no new send, pin or delete.
+- Gateway job job_01M9F0PDGK00T1BNPVR2WNTXT1 exit 0.
+  Previous integrated CI 48404172462 completed successfully.
+- NEXT: Production operator local configuration preservation,
+  shared locks, editor drain and reviewed plan/recovery admission.
+  This full monitor test uses synthetic HTTP endpoints and fresh QA
+  database, not live Shelly or Telegram. Production remains 0.5.27.
+
 ## 2026-12-09 — integrated actual dual-marker cutover rehearsal
 
 - Exact signed source trees, actual receipts, independent boot guard,

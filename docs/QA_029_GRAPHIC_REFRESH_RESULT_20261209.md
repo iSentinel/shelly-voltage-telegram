@@ -332,3 +332,30 @@ production secret files, does not implement production editor drain
 or global operator/updater lock integration, and does not establish
 physical power-loss recovery. The next operator must bind those
 conditions and separately qualify actual monitor readiness/delivery.
+
+## 2026-12-10 — exact signed full monitor loop
+
+Gateway job job_01M9F0PDGK00T1BNPVR2WNTXT1 exit 0. Ran actual
+app.main from the exact signed 0.5.29 OCI image, network none,
+read-only root, UID 10001, isolated writer fence and newly
+initialized synthetic SQLite. No Production credential mounts.
+Local HTTP fixture provided valid EM.GetStatus triphase readings
+230.1/231.2/232.3 V at 50 Hz. Only Telegram constructor base URL
+was redirected to loopback after its original initialization.
+Actual requests sessions, command registration, long polling,
+reply markup, multipart PNG rendering/upload and response
+validation were exercised. Synthetic status ID and destination,
+verified photo marker, unresolved graphic intent and recovery
+intent were seeded before app.main. First PNG edit returned an
+API error; same-photo caption fallback was validated and accepted.
+Two subsequent PNG edits received exact synthetic photo receipts.
+Actual /ready returned HTTP 200, three phases ready. Eleven
+measurements per phase were committed with the exact synthetic
+voltage. quick_check passed, four seeded status/intent records
+unchanged. No sendMessage/sendPhoto/pin/delete requests observed.
+Initial attempt job_01M9F0N5XA00MZSVTN5A0WD2G5 stopped on the
+harness rejecting the legitimate caption fallback; the fixture
+was corrected, not the signed application. The test proves the
+actual monitor lifecycle against a loopback simulator, not
+external Telegram delivery, real meter connectivity or a production
+deployment. Temporary database/fence and container removed.
