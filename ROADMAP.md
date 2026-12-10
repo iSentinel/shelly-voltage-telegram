@@ -1,3 +1,20 @@
+## 2026-12-10 — exact checker unit and fresh report contract QA
+
+- Branch from exact synthetic lifecycle checkpoint 400793856484;
+  original checkpoint CI 48482991299 SUCCESS. Preserve concurrent work.
+- Added pure QA checker contract: exact signed unit SHA256 and exact
+  derived unit SHA256; only reviewed deployed.json credential path change.
+- Require exact status fields, expected installed version, explicit
+  timezone and independently bounded invocation timestamp, consistent
+  release URL and availability, and auto_install strictly false.
+- Six test groups PASS on exact branch sources and unit, Gateway job
+  job_01M9F8MY68005CQBDEN5N5ADVJ; pinned Ruff 0.14.2 formatting/lint PASS for both new files.
+- Disposable fixture removed. No live checker installation or invocation,
+  no secret access, no database, timer or runtime changes.
+- NEXT: bind this validator to actual independent signed execution evidence
+  and lifecycle; local configuration preservation remains unqualified.
+  No production admission or incident 1819 resolution.
+
 ## 2026-12-10 — executable synthetic cutover lifecycle
 
 - QA lifecycle composes actual sealed-switch and durable journal with
