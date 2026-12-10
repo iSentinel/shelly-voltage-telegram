@@ -1,3 +1,26 @@
+## 2026-12-10 — actual editor drain and auxiliary service audit
+
+- Actual temporary systemd timer/oneshot with a Docker exec process
+  in a networkless signed 0.5.29 QA container. Timer stop did not
+  terminate the active editor; waited for natural success, inactive
+  service, zero MainPID/ControlPID and zero Docker ExecIDs.
+  No repeat after timer stop; same container remained running.
+  Gateway job job_01M9F19VPM00M8ER4N9X7WXXW9 exit 0.
+- Cutover must stop scheduling, wait boundedly for the exact editor
+  invocation to finish, then verify no pending jobs or active execs.
+  Uncertain receipt, timeout, failed editor or changed container
+  means HOLD; do not force-kill an in-flight Telegram request.
+- Live read-only audit found active YASNO refresh, backup and
+  update-check timers in addition to the incident editor. Their
+  state and associated services must be included in the operator's
+  preflight, drain and restoration contract. The YASNO handoff and
+  emergency boot services are inactive; update-check is failed.
+  No production timer or service was changed.
+- NEXT: bind the shared locks, complete auxiliary-service drain,
+  signed-pair switch and forward recovery to one reviewed operator.
+  Local configuration preservation remains unqualified; no live
+  cutover or authority from this disposable rehearsal.
+
 ## 2026-12-10 — operator/updater lock compatibility
 
 - Reviewed the existing signed-forward operator lease at commit

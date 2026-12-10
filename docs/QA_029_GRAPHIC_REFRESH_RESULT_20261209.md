@@ -376,3 +376,31 @@ No Production locks acquired or modified. This does not qualify
 the complete retained-supervisor operator or race-free pathname
 continuity across a live transaction. Local configuration stage
 remains open. Previous full-monitor CI 48466499046 passed.
+
+## 2026-12-10 — actual editor drain rehearsal
+
+Gateway job job_01M9F19VPM00M8ER4N9X7WXXW9 exit 0. A unique
+temporary systemd timer started a oneshot with actual Docker exec
+in a networkless, read-only signed candidate QA container. The
+synthetic editor slept for seven seconds and emitted one completion
+marker. Stopping the timer while the service was activating left
+one live Docker ExecID; stopping scheduling is not editor drain.
+Waited for natural success, inactive service, zero MainPID and
+ControlPID, zero Docker ExecIDs and exactly one completion with
+no subsequent timer invocation. The same container remained
+running. Temporary units, container and directory were removed.
+This validates the drain observation on synthetic work, not the
+actual Telegram response or the live bridge. Production admission
+must hold on uncertainty, timeout, changed container or unresolved
+editor completion rather than force-kill an in-flight request.
+
+Read-only systemd audit jobs job_01M9F1AY6N00JR5XNXRHPB0K9T
+and job_01M9F1BDGD000B3T4PVA49QTTE found the active incident
+editor, YASNO refresh, backup and update-check timers. Their
+current states must be captured and restored by the reviewed
+operator; drain associated services before changing source paths
+or the active writer. YASNO refresh/handoff and backup services
+were inactive, update-check failed with status 200, emergency
+boot inactive, no queued matching jobs or updater-apply units.
+No production timers stopped, no live editor drain or source
+exchange performed. Local configuration staging remains open.
