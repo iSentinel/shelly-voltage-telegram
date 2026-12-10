@@ -1,3 +1,25 @@
+## 2026-12-10 — signed auxiliary service compatibility
+
+- Exact 0.5.29 archive digest verified; live YASNO refresh/handoff,
+  backup and supervisor scripts have matching candidate files.
+  YASNO, backup and three supervisor scripts are byte-identical.
+  The temporary incident helper is absent from the signed archive.
+- Update-check failure is historical status 200/CHDIR, permission
+  denied, not an observed network failure. The existing DynamicUser
+  has no supplementary groups; the source root is root:shelly-yasno
+  0750, scripts directory 0710. No permissions changed.
+- The signed candidate provides a read-only checker unit with
+  LoadCredential for executable and version metadata, independent
+  StateDirectory, and no source-tree WorkingDirectory.
+- Actual isolated DynamicUser with exact candidate checker, synthetic
+  version metadata, private state and mocked release lookup:
+  deployed version precedence and auto_install=false PASS.
+  Gateway job job_01M9F6DR0000GMAB1C36NBETQB.
+- NEXT: include reviewed checker unit replacement and public version
+  metadata publication in the cutover service contract. Live checker
+  remains failed; auxiliary schedules and Production unchanged.
+  Local configuration qualification and full cutover remain open.
+
 ## 2026-12-10 — Production independent boot guard installed
 
 - Owner Approval: ONE_CT110_INDEPENDENT_BOOT_GUARD_INSTALL_ONLY,
