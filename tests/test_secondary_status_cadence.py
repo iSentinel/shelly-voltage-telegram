@@ -89,6 +89,75 @@ class SecondaryStatusCadenceTests(unittest.TestCase):
         self.assertEqual(monitor.last_telegram, 115.0)
         self.assertFalse(self.due(130.0))
 
+    def enable_adaptive(self, minimum=10.0):
+        """Opt into the native policy without relaxing a configured floor."""
+        self.monitor.cfg = APP.replace(
+            self.monitor.cfg,
+            telegram_adaptive_status_enabled=True,
+            telegram_min_edit_interval=minimum,
+        )
+
+    def test_adaptive_fast_medium_and_stable_boundaries(self):
+        self.enable_adaptive()
+        for phase in ("L2", "L3"):
+            with self.subTest(phase=phase):
+                for voltage, delay in (
+                    (235.0, 10.0),
+                    (232.0, 15.0),
+                    (231.9, 60.0),
+                ):
+                    self.set_phase(phase, voltage)
+                    self.assertFalse(self.due(100.0 + delay - 0.1))
+                    self.assertTrue(self.due(100.0 + delay))
+                self.set_phase(phase, 230.0)
+
+    def test_adaptive_fastest_phase_wins(self):
+        self.enable_adaptive()
+        self.set_phase("L2", 232.0)
+        self.set_phase("L3", 235.0)
+        self.assertFalse(self.due(109.9))
+        self.assertTrue(self.due(110.0))
+
+    def test_adaptive_phase_or_quality_transition(self):
+        self.enable_adaptive()
+        self.set_phase("L3", 230.0, "offline")
+        self.assertTrue(self.due(110.0))
+        self.set_phase("L3", 208.0)
+        with patch.object(APP.time, "monotonic", return_value=110.0):
+            self.monitor.finish_voltage_status_update()
+        self.set_phase("L3", 207.0)
+        self.assertFalse(self.due(119.9))
+        self.assertTrue(self.due(120.0))
+
+    def test_adaptive_respects_configured_minimum(self):
+        self.enable_adaptive(minimum=20.0)
+        self.set_phase("L2", 235.0)
+        self.assertFalse(self.due(119.9))
+        self.assertTrue(self.due(120.0))
+
+    def test_adaptive_stable_never_faster_than_sixty_seconds(self):
+        self.enable_adaptive()
+        self.monitor.cfg = APP.replace(self.monitor.cfg, telegram_interval=5)
+        self.assertFalse(self.due(159.9))
+        self.assertTrue(self.due(160.0))
+
+    def test_adaptive_primary_phase(self):
+        self.enable_adaptive()
+        with patch.object(APP.time, "monotonic", return_value=110.0):
+            self.assertTrue(self.monitor.telegram_due(235.0, "online"))
+
+    def test_adaptive_env_is_opt_in(self):
+        for value, expected in (("false", False), ("true", True)):
+            with patch.dict(
+                APP.os.environ, {"TELEGRAM_ADAPTIVE_STATUS_ENABLED": value}
+            ):
+                self.assertIs(
+                    APP.telegram_settings()[
+                        "telegram_adaptive_status_enabled"
+                    ],
+                    expected,
+                )
+
     def test_single_phase_keeps_original_policy(self):
         monitor = APP.Monitor(config())
         monitor.last_sent_voltage = 230.0

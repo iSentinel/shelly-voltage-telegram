@@ -1,3 +1,19 @@
+## 2026-12-10 — native adaptive status cadence (source-only QA)
+
+- Source based on v0.5.30-hw PR #524 merge; local release parent
+  c03b288 has no file difference from 8bb2543.
+- Phase-aware acknowledged status baseline, including L2/L3 connectivity
+  and changes; source-only first stage c1f8388, networkless 29/29 PASS.
+- Opt-in native 10/15/60-second scheduling across all configured phases,
+  with configurable minimum floor and existing 429/publication guards.
+- Networkless targeted regression 125/125 PASS; Ruff 0.14.2, complete
+  project quality gate and git diff --check PASS.
+- Production remains v0.5.27-hw, healthy, zero restarts on inspection;
+  the temporary incident mirror is active. No production changes.
+- NEXT: full isolated regression, exact-revision CI, signed release and
+  supervised update/rollback admission. Coordinate a single authorized
+  Telegram writer before native activation.
+
 ## 2026-12-06 — Telegram photo edit retry delay
 
 - Based on the published v0.5.29-hw source at 40b86d9. Gateway reported

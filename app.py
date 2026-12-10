@@ -189,6 +189,7 @@ class Config:
     daily_summary_minute: int
     backup_dir: Path
     telegram_pin_status: bool
+    telegram_adaptive_status_enabled: bool = False
 
 
 def env_bool(name: str, default: bool = False) -> bool:
@@ -272,6 +273,9 @@ def telegram_settings() -> dict[str, object]:
         "telegram_status_chat_id": os.getenv(
             "TELEGRAM_STATUS_CHAT_ID", ""
         ).strip(),
+        "telegram_adaptive_status_enabled": env_bool(
+            "TELEGRAM_ADAPTIVE_STATUS_ENABLED", False
+        ),
         "telegram_interval": float(
             os.getenv("TELEGRAM_UPDATE_INTERVAL_SEC", "60")
         ),
@@ -3250,6 +3254,56 @@ class Monitor:
                 return True
         return False
 
+    def adaptive_phase_interval(
+        self,
+        previous: tuple[float | None, str | None],
+        current: tuple[float | None, str],
+    ) -> float:
+        """Choose a delay for one phase relative to acknowledged status."""
+
+        old_voltage, old_connectivity = previous
+        voltage, connectivity = current
+        stable = max(60.0, self.cfg.telegram_interval)
+        if connectivity != old_connectivity:
+            return 10.0
+        if connectivity != "online":
+            return stable
+        if voltage is None or old_voltage is None:
+            return stable if voltage == old_voltage else 10.0
+        if voltage_level(voltage, self.cfg) != voltage_level(
+            old_voltage, self.cfg
+        ):
+            return 10.0
+        delta = abs(voltage - old_voltage)
+        if delta >= 5.0:
+            return 10.0
+        if delta >= 2.0:
+            return 15.0
+        return stable
+
+    def adaptive_status_interval(
+        self,
+        voltage: float | None,
+        connectivity: str,
+        secondary: dict[str, tuple[float | None, str]],
+    ) -> float:
+        """Take the fastest required delay across all configured phases."""
+
+        interval = self.adaptive_phase_interval(
+            (self.last_sent_voltage, self.last_sent_connectivity),
+            (voltage, connectivity),
+        )
+        if secondary.keys() != self.last_sent_secondary.keys():
+            return 10.0
+        for phase, current in secondary.items():
+            interval = min(
+                interval,
+                self.adaptive_phase_interval(
+                    self.last_sent_secondary[phase], current
+                ),
+            )
+        return interval
+
     def telegram_due(
         self,
         voltage: float | None,
@@ -3261,6 +3315,12 @@ class Monitor:
         elapsed = time.monotonic() - self.last_telegram
         if elapsed < self.cfg.telegram_min_edit_interval:
             return False
+        if self.cfg.telegram_adaptive_status_enabled:
+            if secondary is None:
+                secondary = self.secondary_status_snapshot()
+            return elapsed >= self.adaptive_status_interval(
+                voltage, connectivity, secondary
+            )
         if self.last_sent_connectivity != connectivity:
             return True
         if elapsed >= self.cfg.telegram_interval:
