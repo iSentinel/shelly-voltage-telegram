@@ -42,8 +42,11 @@ def checked(check, callback):
 
 def prepare(root, plan, adapter, check):
     """Match both actual snapshots to the sealed reviewed pre-start binding."""
-    if plan["observer_mode"] != "sqlite-transport-v1":
+    if plan["observer_mode"] not in ("sqlite-transport-v1", "sqlite-ipc-v2"):
         raise ValueError("unknown native observer mode")
+    if plan["observer_mode"] == "sqlite-ipc-v2":
+        sealed = runpy.run_path(str(HERE / "supervised-sealed-receipt-qa.py"))
+        sealed["prepare"](root, plan)
     key, target = checked(check, adapter.observer_context)
     paths = (root / "database", post_path(root, plan))
     now = time.time()

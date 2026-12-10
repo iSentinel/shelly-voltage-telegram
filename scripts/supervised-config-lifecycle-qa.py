@@ -15,6 +15,7 @@ SWITCH = CORE["SWITCH"]
 CHECKER = runpy.run_path(str(HERE / "supervised-checker-invocation-qa.py"))
 NATIVE = runpy.run_path(str(HERE / "supervised-native-evidence-qa.py"))
 OBSERVER = runpy.run_path(str(HERE / "supervised-observer-lifecycle-qa.py"))
+SEALED = runpy.run_path(str(HERE / "supervised-sealed-receipt-qa.py"))
 
 
 def guard(root, plan, reviewed, checkpoint, phase):
@@ -42,7 +43,12 @@ def native(
     root, plan, reviewed, adapter, check, previous_container, observer=None
 ):
     """Record verified only after both simulated native acknowledgements."""
-    if observer is None:
+    proof = None
+    if plan.get("observer_mode") == "sqlite-ipc-v2":
+        observed, (started, finished), proof = SEALED["accept"](
+            root, plan, observer, adapter, check, previous_container
+        )
+    elif observer is None:
         started = time.monotonic_ns()
         step(check, adapter.start_candidate, "candidate start failed")
         check()
@@ -61,12 +67,17 @@ def native(
         (started, finished),
     )
     check()
+    checkpoint = None
+    if proof is not None:
+        raw = SEALED["persist"](root, plan, reviewed, proof, check)
+        checkpoint = SEALED["commit_guard"](root, proof, raw, check)
     SWITCH["JOURNAL"]["advance"](
         root / "transaction.json",
         plan["token"],
         reviewed,
         "candidate-may-have-run",
         "verified",
+        checkpoint,
     )
 
 
