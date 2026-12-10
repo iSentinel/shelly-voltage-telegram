@@ -100,3 +100,11 @@ class AdaptiveMirrorTests(unittest.TestCase):
         changed["L2"] = ["offline", "unknown", 220]
         with self.assertRaises(ValueError):
             POLICY["decide"](self.state, changed, 110)
+
+    def test_zero_voltage_is_urgent(self):
+        changed = copy.deepcopy(self.current)
+        changed["L2"] = ["online", "critical", 0.0]
+        self.assertEqual(
+            POLICY["decide"](self.state, changed, 110),
+            (True, "phase-or-quality"),
+        )
