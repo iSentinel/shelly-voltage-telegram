@@ -84,19 +84,37 @@ def collect_bound(root, plan, reviewed, collect, locks):
     return observation
 
 
+def check_paths(root, parents):
+    """Reject renamed or replaced fixture directories before writes."""
+    for path, fd in zip((root, root / "live", root / "stage"), parents):
+        if CONFIG["identity"](path.lstat()) != CONFIG["identity"](
+            os.fstat(fd)
+        ):
+            raise ValueError("cutover parent path replaced")
+
+
+def boundary(root, parents, locks, expected, exchanged):
+    """Keep pathname, lock and configuration evidence in the same scope."""
+    check_paths(root, parents)
+    for path, fd in locks:
+        REVIEW["check_inode"](path, fd)
+    check_config(*parents[1:], expected, exchanged)
+
+
 def execute_locked(root, plan, reviewed, baseline, collect, locks, parents):
     """Stage, classify and switch without releasing either lease."""
-    live, staged = parents
+    live, staged = parents[1:]
+    check_paths(root, parents)
     SWITCH["require_seal"](root, plan, reviewed)
     SWITCH["require_pairs"](root, plan)
     expected = stage_config(live, staged)
     observations = []
     for _ in range(2):
-        check_config(live, staged, expected, False)
+        boundary(root, parents, locks, expected, False)
         observations.append(
             collect_bound(root, plan, reviewed, collect, locks)
         )
-        check_config(live, staged, expected, False)
+        boundary(root, parents, locks, expected, False)
     report = ADMISSION["report"](
         plan["admission"],
         reviewed,
@@ -110,9 +128,7 @@ def execute_locked(root, plan, reviewed, baseline, collect, locks, parents):
 
     def checkpoint(point):
         """Check both actual lease identities and exchanged configuration."""
-        for path, fd in locks:
-            REVIEW["check_inode"](path, fd)
-        check_config(live, staged, expected, point != "before-source")
+        boundary(root, parents, locks, expected, point != "before-source")
 
     SWITCH["switch"](root, plan, reviewed, "new", checkpoint)
     checkpoint("after-journal")
@@ -150,5 +166,11 @@ def exercise(root, plan, reviewed, baseline, collect):
         ):
             raise ValueError("lock roles share an inode")
         return execute_locked(
-            root, plan, reviewed, baseline, collect, locks, (live, staged)
+            root,
+            plan,
+            reviewed,
+            baseline,
+            collect,
+            locks,
+            (parent, live, staged),
         )
