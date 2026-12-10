@@ -27,17 +27,30 @@ def identity(path):
     return [info.st_dev, info.st_ino]
 
 
-def digest(path):
-    """Hash regular fixture file bytes or a complete flat source tree."""
+def digest(path, nested=False):
+    """Hash regular fixture bytes or a complete synthetic source tree."""
     identity(path)
     if path.is_file():
+        if path.lstat().st_nlink != 1:
+            raise ValueError("linked fixture file")
         return hashlib.sha256(path.read_bytes()).hexdigest()
     rows = []
     for entry in sorted(path.iterdir()):
         identity(entry)
-        if not entry.is_file():
+        if not nested and not entry.is_file():
             raise ValueError("fixture source must be flat")
-        rows.append([entry.name, digest(entry)])
+        rows.append([entry.name, digest(entry, nested)])
+    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+
+
+def source_digest(path):
+    """Hash release bytes only; private configuration is checked separately."""
+    if not stat.S_ISDIR(path.lstat().st_mode):
+        raise ValueError("source must be a directory")
+    rows = []
+    for entry in sorted(path.iterdir()):
+        if entry.name not in (".env", "secrets"):
+            rows.append([entry.name, digest(entry, True)])
     return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
 
 
@@ -67,9 +80,14 @@ def require_seal(root, plan, reviewed):
         raise ValueError("database bytes changed")
 
 
-def installed(root):
+def installed(root, configured=False):
     """Observe all four installed components independently."""
-    return {name: digest(root / "live" / name) for name in COMPONENTS}
+    return {
+        name: (source_digest if configured and name == "source" else digest)(
+            root / "live" / name
+        )
+        for name in COMPONENTS
+    }
 
 
 def phase(root, plan, reviewed):
@@ -85,7 +103,7 @@ def require_pairs(root, plan):
         for name in FILES:
             if digest(root / side / name) != plan[side][name]:
                 raise ValueError("reviewed backup changed")
-    current = installed(root)
+    current = installed(root, "admission" in plan)
     for name in COMPONENTS:
         if current[name] not in (plan["old"][name], plan["new"][name]):
             raise ValueError("foreign installed component")
@@ -96,14 +114,15 @@ def require_pairs(root, plan):
     if (
         identity(source) != plan["source_ids"][state]
         or identity(other) != plan["source_ids"][opposite]
-        or digest(other) != plan[opposite]["source"]
+        or (source_digest if "admission" in plan else digest)(other)
+        != plan[opposite]["source"]
     ):
         raise ValueError("source identity or staged bytes changed")
 
 
 def exchange_source(root, plan, target):
     """Exchange the source only if the target is not installed."""
-    current = installed(root)
+    current = installed(root, "admission" in plan)
     if current["source"] != plan[target]["source"]:
         source = root / "live/source"
         other = root / "stage/source"
@@ -120,9 +139,10 @@ def switch(root, plan, reviewed, target, checkpoint=None):
     ):
         raise ValueError("outside preboot window")
     require_pairs(root, plan)
+    notify = checkpoint or (lambda _: None)
+    notify("before-source")
     exchange_source(root, plan, target)
-    if checkpoint:
-        checkpoint("source")
+    notify("source")
     for name in FILES:
         require_seal(root, plan, reviewed)
         if digest(root / "live" / name) != plan[target][name]:
@@ -131,17 +151,17 @@ def switch(root, plan, reviewed, target, checkpoint=None):
                 (root / target / name).read_bytes(),
                 False,
             )
-        if checkpoint:
-            checkpoint(name)
+        notify(name)
     require_seal(root, plan, reviewed)
     require_pairs(root, plan)
-    if installed(root) != plan[target]:
+    if installed(root, "admission" in plan) != plan[target]:
         raise ValueError("pair readback mismatch")
     next_phase = (
         "candidate-may-have-run"
         if target == "new"
         else "previous-pair-restored"
     )
+    notify("before-journal")
     JOURNAL["advance"](
         root / "transaction.json",
         plan["token"],
