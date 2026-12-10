@@ -1,3 +1,10 @@
+## 0.5.30-hw - honor Telegram photo edit delays
+
+- Wait for the full Telegram retry interval before another photo edit or
+  caption update when Telegram rejects a media edit with HTTP 429.
+- Keep a confirmed text post eligible for conversion when the media edit
+  is deferred. Continue using the same message ID.
+
 ## 0.5.29-hw - keep confirmed status current during uncertain publication
 
 - Refresh an existing confirmed photo when its exact pending-send binding
