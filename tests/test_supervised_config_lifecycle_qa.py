@@ -2,6 +2,7 @@
 
 import fcntl
 import runpy
+import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -38,7 +39,27 @@ class EvidenceAdapter:
         return self.action("start")
 
     def native_acceptance(self):
-        return self.action("native")
+        if not self.action("native"):
+            return False
+        binding = self.test.plan["native_binding"]
+        invocation = "b" * 32
+        return dict(
+            **binding,
+            pair=self.test.plan["new"].copy(),
+            container_id="c" * 64,
+            invocation=invocation,
+            ready=True,
+            delivery=dict(
+                method="editMessageMedia",
+                message_id=binding["message_id"],
+                chat_binding=binding["chat_binding"],
+                invocation=invocation,
+                http_status=200,
+                ok=True,
+                observed_ns=time.monotonic_ns(),
+                media_sha256="e" * 64,
+            ),
+        )
 
     def publish_metadata(self):
         return self.action("publish")
@@ -80,14 +101,7 @@ class EvidenceAdapter:
 
 @unittest.skipUnless(FIXTURE["os"].geteuid() == 0, "root fixture required")
 class ConfigLifecycleTests(unittest.TestCase):
-    def scenario(
-        self, failure=None, inactive=(), adapter_type=EvidenceAdapter
-    ):
-        fixture = FIXTURE["ConfigCutoverTests"]()
-        fixture.setUp()
-        self.addCleanup(fixture.doCleanups)
-        fixture.plan["candidate_version"] = "0.5.29-hw"
-        fixture.reviewed = SWITCH["plan_digest"](fixture.plan)
+    def reset_journal(self, fixture):
         journal = fixture.root / "transaction.json"
         journal.unlink()
         SWITCH["JOURNAL"]["initialize"](
@@ -100,6 +114,22 @@ class ConfigLifecycleTests(unittest.TestCase):
             "staged",
             "preboot",
         )
+
+    def scenario(
+        self, failure=None, inactive=(), adapter_type=EvidenceAdapter
+    ):
+        fixture = FIXTURE["ConfigCutoverTests"]()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        fixture.plan["candidate_version"] = "0.5.29-hw"
+        fixture.plan["native_binding"] = dict(
+            message_id=1807,
+            chat_binding="a" * 64,
+            intents=fixture.plan["intents"],
+            history_sha256="f" * 64,
+        )
+        fixture.reviewed = SWITCH["plan_digest"](fixture.plan)
+        self.reset_journal(fixture)
         fixture.baseline["plan_sha256"] = fixture.reviewed
         for role in inactive:
             fixture.baseline["timers"][role]["state"] = "inactive"
@@ -198,3 +228,41 @@ class ConfigLifecycleTests(unittest.TestCase):
         self.assertEqual(result["phase"], "verified")
         self.assertEqual(adapter.calls[-1], "check")
         self.assertNotIn("resume-check", adapter.calls)
+
+    def test_wrong_message_or_stale_receipt(self):
+        for key, value in (
+            ("message_id", 1819),
+            ("observed_ns", 1),
+            ("method", "sendPhoto"),
+            ("ok", 1),
+        ):
+
+            class BadAdapter(EvidenceAdapter):
+                def native_acceptance(self):
+                    evidence = super().native_acceptance()
+                    evidence["delivery"][key] = value
+                    return evidence
+
+            _, adapter, result = self.scenario(adapter_type=BadAdapter)
+            self.assertFalse(result["complete"])
+            self.assertEqual(result["phase"], "candidate-may-have-run")
+            self.assertEqual(adapter.calls, ["start", "native"])
+
+    def test_history_or_pair_drift(self):
+        for key, value in (
+            ("history_sha256", "0" * 64),
+            ("pair", {}),
+            ("ready", 1),
+            ("container_id", "d" * 64),
+        ):
+
+            class BadAdapter(EvidenceAdapter):
+                def native_acceptance(self):
+                    evidence = super().native_acceptance()
+                    evidence[key] = value
+                    return evidence
+
+            _, adapter, result = self.scenario(adapter_type=BadAdapter)
+            self.assertFalse(result["complete"])
+            self.assertEqual(result["phase"], "candidate-may-have-run")
+            self.assertEqual(adapter.calls, ["start", "native"])
