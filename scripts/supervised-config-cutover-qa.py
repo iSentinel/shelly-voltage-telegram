@@ -101,7 +101,36 @@ def boundary(root, parents, locks, expected, exchanged):
     check_config(*parents[1:], expected, exchanged)
 
 
-def execute_locked(root, plan, reviewed, baseline, collect, locks, parents):
+def load_baseline(baseline, plan, reviewed, observation):
+    """Reload the exact admission-bound schedule record."""
+    return ADMISSION["BASE"]["load"](
+        *baseline,
+        plan["token"],
+        reviewed,
+        observation["boot_id"],
+        observation["container_id"],
+    )
+
+
+def switch_and_finish(
+    root, plan, reviewed, checkpoint, report, saved, adapter
+):
+    """Retain the existing lease scope through optional QA acceptance."""
+    if adapter is not None:
+        life = runpy.run_path(str(HERE / "supervised-config-lifecycle-qa.py"))
+        life["CHECKER"]["CORE"]["version_tuple"](plan.get("candidate_version"))
+    SWITCH["switch"](root, plan, reviewed, "new", checkpoint)
+    checkpoint("after-journal")
+    if adapter is None:
+        return dict(
+            report, switched=True, phase=SWITCH["phase"](root, plan, reviewed)
+        )
+    return life["finish"](root, plan, reviewed, saved, adapter, checkpoint)
+
+
+def execute_locked(
+    root, plan, reviewed, baseline, collect, locks, parents, adapter=None
+):
     """Stage, classify and switch without releasing either lease."""
     live, staged = parents[1:]
     check_paths(root, parents)
@@ -130,14 +159,13 @@ def execute_locked(root, plan, reviewed, baseline, collect, locks, parents):
         """Check both actual lease identities and exchanged configuration."""
         boundary(root, parents, locks, expected, point != "before-source")
 
-    SWITCH["switch"](root, plan, reviewed, "new", checkpoint)
-    checkpoint("after-journal")
-    return dict(
-        report, switched=True, phase=SWITCH["phase"](root, plan, reviewed)
+    saved = load_baseline(baseline, plan, reviewed, observations[0])
+    return switch_and_finish(
+        root, plan, reviewed, checkpoint, report, saved, adapter
     )
 
 
-def exercise(root, plan, reviewed, baseline, collect):
+def exercise(root, plan, reviewed, baseline, collect, adapter=None):
     """Admit only a root-owned disposable synthetic transaction."""
     root = Path(root)
     if (
@@ -173,4 +201,5 @@ def exercise(root, plan, reviewed, baseline, collect):
             collect,
             locks,
             (parent, live, staged),
+            adapter,
         )
