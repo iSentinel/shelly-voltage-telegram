@@ -359,3 +359,20 @@ was corrected, not the signed application. The test proves the
 actual monitor lifecycle against a loopback simulator, not
 external Telegram delivery, real meter connectivity or a production
 deployment. Temporary database/fence and container removed.
+
+## 2026-12-10 — operator and updater lock interoperability
+
+Exact lease function from the prior signed-forward operator
+(302f7316ea0379834b65cd8ac50d4dfb96f18ca8) was exercised using
+two disposable files in a private /run directory. The released
+updater uses an exclusive shell flock on its updater lock.
+Gateway job job_01M9F14KXA00PVQ47W01N8SB5S exit 0: the Python
+exclusive lease denied external flock on both files; a competing
+Python lease failed; a held updater lock caused partial operator
+acquisition to unwind and release the first lock. Both original
+inodes remained unchanged on reacquisition. Symlink, hardlink and
+writable-by-others lock files were denied. Temporary files removed.
+No Production locks acquired or modified. This does not qualify
+the complete retained-supervisor operator or race-free pathname
+continuity across a live transaction. Local configuration stage
+remains open. Previous full-monitor CI 48466499046 passed.

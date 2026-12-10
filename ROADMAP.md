@@ -1,3 +1,21 @@
+## 2026-12-10 — operator/updater lock compatibility
+
+- Reviewed the existing signed-forward operator lease at commit
+  302f7316ea0379834b65cd8ac50d4dfb96f18ca8 and released updater
+  lock acquisition at 40b86d98664de3b8b84864d343c1771dfd0e74cd.
+- Actual disposable Linux lock rehearsal: exact prior Python lease
+  excludes external flock, competing owners denied, partial acquisition
+  releases operator lock, retained lock inodes, symlink/hardlink and
+  unsafe mode rejected. Gateway job job_01M9F14KXA00PVQ47W01N8SB5S PASS.
+- Production operator must acquire operator then existing updater lock
+  and retain both through sealed transition; never unlink lock files.
+  This is primitive compatibility evidence, not an integrated operator.
+- Full monitor CI 48466499046 completed successfully.
+- OPEN: local configuration stage is not published or fully qualified.
+  NEXT: integrate reviewed lock/marker lifecycle and editor drain;
+  complete configuration qualification before deployment admission.
+  Production remains 0.5.27-hw. No live locks or services changed.
+
 ## 2026-12-10 — exact signed full monitor loop qualification
 
 - Exact signed 0.5.29 image, actual app.main and writer lease,
