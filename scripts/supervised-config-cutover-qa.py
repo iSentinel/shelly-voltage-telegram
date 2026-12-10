@@ -116,19 +116,28 @@ def switch_and_finish(
     root, plan, reviewed, checkpoint, report, saved, adapter
 ):
     """Retain the existing lease scope through optional QA acceptance."""
+    observer = None
     if adapter is not None:
         life = runpy.run_path(str(HERE / "supervised-config-lifecycle-qa.py"))
         life["CHECKER"]["CORE"]["version_tuple"](plan.get("candidate_version"))
         life["NATIVE"]["validate_binding"](plan.get("native_binding"))
         if plan["native_binding"]["intents"] != plan["intents"]:
             raise ValueError("native intent binding mismatch")
+        if "observer_mode" in plan:
+            observer = life["OBSERVER"]["prepare"](
+                root, plan, adapter, lambda: checkpoint("before-source")
+            )
+    elif "observer_mode" in plan:
+        raise ValueError("observer adapter required")
     SWITCH["switch"](root, plan, reviewed, "new", checkpoint)
     checkpoint("after-journal")
     if adapter is None:
         return dict(
             report, switched=True, phase=SWITCH["phase"](root, plan, reviewed)
         )
-    return life["finish"](root, plan, reviewed, saved, adapter, checkpoint)
+    return life["finish"](
+        root, plan, reviewed, saved, adapter, checkpoint, observer
+    )
 
 
 def execute_locked(

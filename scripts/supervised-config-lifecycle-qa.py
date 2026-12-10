@@ -5,6 +5,7 @@ Adapter actions and native observations are simulated. No live deployment.
 """
 
 import runpy
+import sqlite3
 import time
 from pathlib import Path
 
@@ -13,6 +14,7 @@ CORE = runpy.run_path(str(HERE / "supervised-lifecycle-qa.py"))
 SWITCH = CORE["SWITCH"]
 CHECKER = runpy.run_path(str(HERE / "supervised-checker-invocation-qa.py"))
 NATIVE = runpy.run_path(str(HERE / "supervised-native-evidence-qa.py"))
+OBSERVER = runpy.run_path(str(HERE / "supervised-observer-lifecycle-qa.py"))
 
 
 def guard(root, plan, reviewed, checkpoint, phase):
@@ -36,14 +38,21 @@ def step(check, action, reason):
     CORE["require"](result, reason)
 
 
-def native(root, plan, reviewed, adapter, check, previous_container):
+def native(
+    root, plan, reviewed, adapter, check, previous_container, observer=None
+):
     """Record verified only after both simulated native acknowledgements."""
-    started = time.monotonic_ns()
-    step(check, adapter.start_candidate, "candidate start failed")
-    check()
-    observed = adapter.native_acceptance()
-    finished = time.monotonic_ns()
-    check()
+    if observer is None:
+        started = time.monotonic_ns()
+        step(check, adapter.start_candidate, "candidate start failed")
+        check()
+        observed = adapter.native_acceptance()
+        finished = time.monotonic_ns()
+        check()
+    else:
+        observed, (started, finished) = OBSERVER["accept"](
+            root, plan, observer, adapter, check, previous_container
+        )
     NATIVE["accept"](
         plan["native_binding"],
         plan["new"],
@@ -90,7 +99,7 @@ def auxiliary(saved, adapter, check, version):
         step(check, lambda: adapter.resume("check"), "checker timer failed")
 
 
-def finish(root, plan, reviewed, saved, adapter, checkpoint):
+def finish(root, plan, reviewed, saved, adapter, checkpoint, observer=None):
     """Finish one simulated attempt, preserving forward-only journal state."""
     stage = "native-acceptance"
     try:
@@ -106,13 +115,19 @@ def finish(root, plan, reviewed, saved, adapter, checkpoint):
         version = plan["candidate_version"]
         CHECKER["CORE"]["version_tuple"](version)
         native(
-            root, plan, reviewed, adapter, check_native, saved["container_id"]
+            root,
+            plan,
+            reviewed,
+            adapter,
+            check_native,
+            saved["container_id"],
+            observer,
         )
         stage = "auxiliary-acceptance"
         states = {k: v["state"] for k, v in saved["timers"].items()}
         auxiliary(states, adapter, check_verified, version)
         check_verified()
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
         return dict(
             CORE["report"](root, plan, reviewed, stage, False), switched=True
         )
