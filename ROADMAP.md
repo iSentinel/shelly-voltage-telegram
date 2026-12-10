@@ -1,3 +1,38 @@
+## 2026-12-10 — schema-two crash regression; monitor integration pending
+
+- Reviewed actual monitor media path and existing writer_fence
+  implementation. Experimental disposable integration draft combined
+  explicit reviewed receipt instance, Monitor.edit_existing_status_media,
+  SQLite backup, a competing cooperative writer and the existing
+  cross-container observer/held-lock lifecycle. It was NOT published.
+  Ruff PASS, whole maintainability FAIL: overlong lifecycle finish,
+  launcher and integration main functions, plus two long digest lines.
+  Gateway job job_01M9FR0JKW004X4MYXNG2AJFFG. The attempted follow-up
+  refactor was blocked by the tool; no actual monitor lifecycle or
+  writer-contention run was reached. Temporary checkout cleanup via
+  trap. Do not interpret this draft as readiness or sole-writer proof.
+- Independently extended existing proof crash tests to exercise actual
+  forked interruption immediately before and after publishing the
+  schema-two verified journal. Before publication the canonical
+  schema-one candidate-may-have-run and orphan proof remain; after
+  publication the exact schema-two proof digest is present, but
+  recovery remains denied without fresh requalification. Missing
+  proof remains a hold condition. This is process-interruption QA,
+  not physical power-loss durability testing.
+- 203 supervised tests PASS, Ruff and full maintainability PASS,
+  Gateway job job_01M9FR4544004EP59BDDWBSMZZ. Published test commit
+  5cd62a01fd2d330acfe83f9454070640334750b3, blob
+  ac75a627da81cb2ecdad92200b0c19ea45fd3765 matches tested bytes.
+  Exact checkout job job_01M9FR57ZR00FF9WCX0R0YBB9D PASS.
+- NEXT: Actual Monitor Lifecycle Integration remains open. Qualify
+  actual application startup, cooperative writer ownership and
+  readiness in a disposable environment, then integrate verified
+  cross-container proof under continuous gates. Separate signed
+  release and reviewed production admission remain required.
+  Prior push CI 48524429682 SUCCESS. Production 0.5.27-hw healthy,
+  zero restarts; CT114 stopped. No production or Telegram changes.
+  Incident 1819 remains unresolved.
+
 ## 2026-12-10 — cross-container native receipt and journal proof binding
 
 - Added supervised-cross-container-qa.py and a dedicated networkless
