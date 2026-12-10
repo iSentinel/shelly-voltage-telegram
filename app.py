@@ -4,12 +4,17 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import hmac
+import io
 import json
 import math
 import os
+import re
 import secrets
 import signal
 import sqlite3
+import stat
 import sys
 import tempfile
 import threading
@@ -1565,6 +1570,85 @@ def telegram_upload_message_id(
     raise RuntimeError(detail)
 
 
+class NativeMediaReceipt:
+    """One-shot private observation, never an external acceptance authority."""
+
+    def __init__(self, key, target, nonce, invocation, deadline_ns):
+        """Arm one exact target inside a bounded monotonic interval."""
+        message, chat = target
+        if (
+            not isinstance(key, bytes)
+            or len(key) != 32
+            or type(message) is not int
+            or message <= 0
+            or not isinstance(chat, str)
+            or not re.fullmatch(r"-?[1-9][0-9]{0,18}", chat)
+            or not isinstance(nonce, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", nonce)
+            or nonce == "0" * 64
+            or not isinstance(invocation, str)
+            or not re.fullmatch(r"[a-f0-9]{32}", invocation)
+            or invocation == "0" * 32
+            or type(deadline_ns) is not int
+            or not 0 < deadline_ns - time.monotonic_ns() <= 120_000_000_000
+        ):
+            raise ValueError("invalid native receipt context")
+        self._target = target
+        self._nonce = nonce
+        self._invocation = invocation
+        self._deadline = deadline_ns
+        self._chat_binding = hmac.new(
+            key, b"svt-chat-v1:" + chat.encode(), hashlib.sha256
+        ).hexdigest()
+        self._instance = secrets.token_hex(16)
+        self._used = False
+        self._receipt = None
+
+    def begin(self, message, chat):
+        """Consume a matching attempt before any transport action."""
+        if self._used or (message, chat) != self._target:
+            return False
+        self._used = True
+        return time.monotonic_ns() <= self._deadline
+
+    def confirm(self, media):
+        """Record only a confirmed edit from the serialized transport."""
+        now = time.monotonic_ns()
+        if now > self._deadline:
+            return
+        self._receipt = dict(
+            method="editMessageMedia",
+            message_id=self._target[0],
+            chat_binding=self._chat_binding,
+            invocation=self._invocation,
+            nonce=self._nonce,
+            instance=self._instance,
+            http_status=200,
+            ok=True,
+            observed_ns=now,
+            media_sha256=hashlib.sha256(media).hexdigest(),
+        )
+
+    def take(self):
+        """Consume the private receipt exactly once."""
+        receipt, self._receipt = self._receipt, None
+        return receipt
+
+
+def read_edit_media(path):
+    """Read bounded immutable upload bytes without following symlinks."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as handle:
+        if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+            raise ValueError("invalid media file")
+        raw = handle.read(10_000_001)
+    if not 8 < len(raw) <= 10_000_000 or not raw.startswith(
+        bytes.fromhex("89504e470d0a1a0a")
+    ):
+        raise ValueError("invalid media bytes")
+    return raw
+
+
 class Telegram:
     """Small Telegram Bot API client with isolated long polling."""
 
@@ -1579,10 +1663,27 @@ class Telegram:
         self.api_session = requests.Session()
         self.updates_session = requests.Session()
         self.api_lock = threading.Lock()
+        self._native_receipt = None
         self.silent_default = cfg.telegram_silent_default
         self.quiet_enabled = True
         self.quiet_start_hour = cfg.telegram_quiet_start_hour
         self.quiet_end_hour = cfg.telegram_quiet_end_hour
+
+    def arm_native_receipt(self, key, target, nonce, invocation, deadline_ns):
+        """Arm an in-process observer once; no public endpoint or config."""
+        with self.api_lock:
+            if self._native_receipt is not None:
+                raise ValueError("native receipt already armed")
+            self._native_receipt = NativeMediaReceipt(
+                key, target, nonce, invocation, deadline_ns
+            )
+
+    def take_native_receipt(self):
+        """Read one private observation under the same transport lock."""
+        with self.api_lock:
+            if self._native_receipt is None:
+                return None
+            return self._native_receipt.take()
 
     def _post(self, method: str, payload: dict) -> dict:
         """Perform one HTTP request using the appropriate session."""
@@ -1860,13 +1961,19 @@ class Telegram:
         ):
             raise RuntimeError("Telegram returned unexpected edited message")
         chat = result.get("chat")
-        if not isinstance(chat, dict) or str(chat.get("id")) != chat_id:
+        if (
+            not isinstance(chat, dict)
+            or type(chat.get("id")) is not int
+            or str(chat["id"]) != chat_id
+        ):
             raise RuntimeError("Telegram returned unexpected edited chat")
         photos = result.get("photo")
         if not isinstance(photos, list) or not photos:
             raise RuntimeError("Telegram did not confirm photo media")
         if not any(
-            isinstance(photo, dict) and photo.get("file_id")
+            isinstance(photo, dict)
+            and isinstance(photo.get("file_id"), str)
+            and bool(photo["file_id"])
             for photo in photos
         ):
             raise RuntimeError("Telegram returned invalid photo media")
@@ -1941,31 +2048,50 @@ class Telegram:
     def _edit_photo_payload(
         self, message_id: int, path: Path, caption: str, chat_id: str
     ) -> object:
-        """Upload multipart media to an explicit, already-owned message."""
+        """Upload exact bytes and optionally capture a verified receipt."""
 
         media = json.dumps(
             {"type": "photo", "media": "attach://photo", "caption": caption},
             ensure_ascii=False,
         )
         try:
-            with self.api_lock, path.open("rb") as handle:
-                response = self.api_session.post(
-                    f"{self.base}/editMessageMedia",
-                    data={
-                        "chat_id": chat_id,
-                        "message_id": str(message_id),
-                        "media": media,
-                    },
-                    files={"photo": (path.name, handle, "image/png")},
-                    timeout=30,
+            with self.api_lock:
+                observer = self._native_receipt
+                armed = observer is not None and observer.begin(
+                    message_id, chat_id
                 )
-            return checked_media_edit_response(
-                response.json(), response.status_code
-            )
+                raw = read_edit_media(path)
+                response = self._post_edit_bytes(
+                    path.name, raw, media, message_id, chat_id
+                )
+                payload = checked_media_edit_response(
+                    response.json(), response.status_code
+                )
+                if payload.get("ok") is True:
+                    self.validate_edited_photo_receipt(
+                        payload.get("result"), message_id, chat_id, caption
+                    )
+                    if armed:
+                        observer.confirm(raw)
+                return payload
         except (OSError, requests.RequestException, ValueError) as exc:
             raise RuntimeError(
                 f"Telegram media edit failed: {type(exc).__name__}"
             ) from None
+
+    def _post_edit_bytes(self, name, raw, media, message_id, chat_id):
+        """Send one immutable byte buffer under the caller's API lock."""
+        with io.BytesIO(raw) as handle:
+            return self.api_session.post(
+                f"{self.base}/editMessageMedia",
+                data={
+                    "chat_id": chat_id,
+                    "message_id": str(message_id),
+                    "media": media,
+                },
+                files={"photo": (name, handle, "image/png")},
+                timeout=30,
+            )
 
     def delete(self, message_id: int, chat_id: str | None = None) -> None:
         """Delete one Telegram message."""

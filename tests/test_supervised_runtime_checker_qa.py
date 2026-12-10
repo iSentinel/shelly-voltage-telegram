@@ -78,6 +78,19 @@ class RuntimeCheckerTests(unittest.TestCase):
         self.assertTrue(result["complete"])
         self.assertFalse(result["production_authorized"])
 
+    def test_tempfile_underscore_name(self):
+        renamed = self.folder.with_name(
+            "svt-projection-qa-" + self.folder.name[-7:] + "_"
+        )
+        self.folder.rename(renamed)
+        try:
+            raw = CORE["projected_unit"](
+                self.evidence["signed"], self.evidence["name"], renamed
+            )
+            self.assertIn(str(renamed).encode(), raw)
+        finally:
+            renamed.rename(self.folder)
+
     def test_projection_drift(self):
         self.publish()
         (self.folder / "deployed.json").write_bytes(b"{}")

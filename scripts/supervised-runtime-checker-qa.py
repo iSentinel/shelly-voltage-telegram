@@ -4,6 +4,7 @@
 QA-only; a running probe is not native production acceptance.
 """
 
+import re
 import runpy
 from pathlib import Path
 
@@ -23,7 +24,7 @@ def projected_unit(signed, name, folder):
         raise ValueError("ambiguous projection credential")
     if folder.parent != Path("/run") or not folder.name.isascii():
         raise ValueError("invalid isolated projection path")
-    if not folder.name.removeprefix("svt-projection-qa-").isalnum():
+    if not re.fullmatch(r"svt-projection-qa-[a-z0-9_]{8}", folder.name):
         raise ValueError("invalid projection name")
     return raw.replace(old, new, 1)
 

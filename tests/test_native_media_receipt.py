@@ -1,0 +1,114 @@
+"""Private one-shot native receipt transport tests; no Telegram traffic."""
+
+import hashlib
+import hmac
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import Mock
+
+from test_app import APP, config
+
+
+class NativeReceiptTests(unittest.TestCase):
+    def setUp(self):
+        self.bot = APP.Telegram(
+            config(telegram_token="test-only", telegram_chat_id="-100123")
+        )
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.card = Path(folder.name) / "card.png"
+        self.raw = bytes.fromhex("89504e470d0a1a0a") + b"fixture"
+        self.card.write_bytes(self.raw)
+        self.key = b"k" * 32
+        self.nonce = "a" * 64
+        self.invocation = "b" * 32
+        self.arm()
+
+    def arm(self):
+        self.bot.arm_native_receipt(
+            self.key,
+            (1807, "-100123"),
+            self.nonce,
+            self.invocation,
+            time.monotonic_ns() + 10_000_000_000,
+        )
+
+    def response(self, status=200, message=1807, ok=True):
+        result = Mock(status_code=status)
+        result.json.return_value = dict(
+            ok=ok,
+            result=dict(
+                message_id=message,
+                chat={"id": -100123},
+                photo=[{"file_id": "private-fixture"}],
+                caption="QA",
+            ),
+        )
+        self.bot.api_session.post = Mock(return_value=result)
+        return result
+
+    def edit(self, message=1807):
+        return self.bot.edit_photo(message, self.card, "QA", "-100123")
+
+    def test_actual_upload_and_one_shot(self):
+        reply = self.response()
+
+        def post(*args, **kwargs):
+            upload = kwargs["files"]["photo"][1].read()
+            self.assertEqual(upload, self.raw)
+            self.card.write_bytes(self.raw + b"changed")
+            return reply
+
+        self.bot.api_session.post.side_effect = post
+        self.assertTrue(self.edit())
+        receipt = self.bot.take_native_receipt()
+        self.assertEqual(
+            receipt["media_sha256"], hashlib.sha256(self.raw).hexdigest()
+        )
+        self.assertEqual(receipt["nonce"], self.nonce)
+        self.assertEqual(receipt["invocation"], self.invocation)
+        binding = hmac.new(self.key, b"svt-chat-v1:-100123", hashlib.sha256)
+        self.assertEqual(receipt["chat_binding"], binding.hexdigest())
+        self.assertNotIn("-100123", repr(receipt))
+        self.assertNotIn("private-fixture", repr(receipt))
+        self.assertIsNone(self.bot.take_native_receipt())
+        with self.assertRaises(ValueError):
+            self.arm()
+
+    def test_http_failure_consumes_attempt(self):
+        self.response(500)
+        with self.assertRaises(RuntimeError):
+            self.edit()
+        self.response()
+        self.assertTrue(self.edit())
+        self.assertIsNone(self.bot.take_native_receipt())
+
+    def test_noop_has_no_receipt(self):
+        result = self.response(400, ok=False)
+        result.json.return_value = dict(
+            ok=False, error_code=400, description="message is not modified"
+        )
+        self.assertFalse(self.edit())
+        self.assertIsNone(self.bot.take_native_receipt())
+
+    def test_foreign_response(self):
+        self.response(message=1819)
+        with self.assertRaises(RuntimeError):
+            self.edit()
+        self.assertIsNone(self.bot.take_native_receipt())
+
+    def test_other_target_does_not_consume(self):
+        self.response(message=1819)
+        self.assertTrue(self.edit(1819))
+        self.assertIsNone(self.bot.take_native_receipt())
+        self.response()
+        self.assertTrue(self.edit())
+        self.assertIsNotNone(self.bot.take_native_receipt())
+
+    def test_expired_attempt(self):
+        self.bot._native_receipt._deadline = 1
+        self.response()
+        self.assertTrue(self.edit())
+        self.assertIsNone(self.bot.take_native_receipt())
