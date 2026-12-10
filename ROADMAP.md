@@ -1,3 +1,37 @@
+## 2026-12-10 — owner-requested replacement of standalone message 1819
+
+- Owner explicitly requested deletion of the obsolete standalone
+  snapshot 1819 and creation of a working monitored replacement.
+  Read-only preflight verified configured channel username, bot
+  administrator post/edit/delete rights, canonical PHOTO 1807,
+  matching pending intent and separate pinned message 1734.
+- Prepared a separate temporary runtime-only mirror under
+  /run/svt-incident-mirror. Reused the existing bridge's canonical
+  binding, read-only metadata, voltage thresholds, phase freshness,
+  forecast rendering and exact container/pending-update guards.
+  Dry-run PASS: all three phases online and forecast visible.
+- One silent sendPhoto confirmed HTTP 200, new message 1827;
+  initial strict editMessageMedia confirmed on that exact ID,
+  job job_01M9G8ER7Z004R0VFEKADYMT31. No automatic send retry.
+  Runtime-only shelly-incident-mirror.timer starts an edit-only
+  service every 60 seconds; first actual timer edit confirmed at
+  17:18:00 Europe/Kyiv, job job_01M9G8G7N300T314B0F31KTABC.
+- After confirmed scheduled update, one exact deleteMessage of
+  obsolete 1819 returned HTTP 200/result true, job
+  job_01M9G8HPK9008ZS7QYWREAV1ZH. Canonical 1807, pending metadata
+  and pinned 1734 unchanged; both incident timers active;
+  Production 0.5.27-hw healthy, zero restarts.
+- Replacement link: https://t.me/svitlobot_yordanska_7/1827.
+  Standalone 1819 incident resolved by the temporary monitored
+  replacement, not by native production delivery/cutover.
+  The mirror is runtime-only, not persistent through reboot,
+  skips if container identity or update markers change, and
+  never rebinds SQLite or sends replacement posts periodically.
+  Both incident-photo-refresh and incident-mirror timers must
+  be stopped/drained for future reviewed cutover. The separate
+  native monitor integration, signed release and production
+  operator qualification remain open.
+
 ## 2026-12-10 — readiness and private receipt separation regression
 
 - Checkpoint 3215df03f0e31e3912fb917812210b603ce9c93e push CI
