@@ -1,3 +1,34 @@
+## 2026-12-10 — retained SQLite history prefix collector QA
+
+- Added read-only SQLite snapshot comparison: exact measurement ID
+  prefix, retained outage identities and closed history, bounded
+  closure of formerly open outages, exact existing hourly aggregates.
+  New rows outside retained prefix are allowed. Canonical ordered
+  history digest and counts only; no raw rows exported.
+- Conservative HOLD on pruning or changed rollups, even if legitimate;
+  rollup-equivalence policy not qualified. Settings audit, apartment
+  mappings, Telegram metadata and schema parity not covered by this
+  history-prefix proof; remain independent acceptance checks.
+- Seven regression tests plus complete supervised suite: 145 PASS,
+  pinned Ruff and whole-checkout maintainability PASS. Gateway jobs
+  job_01M9FEYE2900X1C5J6QESDTZSF and job_01M9FF1BM1000T9MC2DY52VCM5.
+- Actual protected Dec09 snapshot copied twice to disposable CT110
+  fixture. 483719 measurements, 170 outages, 1541 hourly aggregates:
+  append preserved digest; historical mutation rejected; original
+  file SHA unchanged; copies removed.
+  Gateway job job_01M9FEZKY500PVA75JJZBPC1ZZ PASS.
+- Started next receipt collector stage: inspected exact signed
+  40b86d98664d app.py. edit_photo validates returned photo receipt,
+  but _edit_photo_payload returns JSON only, not HTTP status.
+  Health exposes last-success age and pending flags, not exact
+  invocation-linked receipt or rendered media hash. Do not fabricate
+  these fields from health, public post or old bridge evidence.
+- NEXT: bind history digest to independently captured pre/post
+  snapshots and native acceptance, design a qualified receipt
+  observation contract compatible with exact signed image (or separately
+  signed instrumented release if needed). No live deployment, secret
+  read or Telegram actions. Incident 1819 unresolved.
+
 ## 2026-12-10 — structured native acceptance and fresh signed pair
 
 - Configured lifecycle no longer accepts a boolean native acknowledgement.
