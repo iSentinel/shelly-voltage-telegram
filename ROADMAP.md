@@ -1,3 +1,43 @@
+## 2026-12-10 — adaptive refresh for monitored mirror 1827
+
+- Added scripts/adaptive-mirror-policy.py and seven deterministic
+  tests. Compare each of L1/L2/L3 to the last confirmed delivery
+  (not last poll); phase/quality transition or >=5 V uses 10 s,
+  >=2 V uses 15 s, otherwise 60 s. Zero voltage is accepted as a
+  measured value; invalid/nonfinite and non-online voltage rejected.
+  Confirmed edit alone advances the baseline; generic failure pauses
+  30 s and Telegram 429 respects retry_after with a 60 s floor.
+  Ruff 0.14.2 full quality gate PASS (398 files); 7/7 tests PASS,
+  Gateway job job_01M9G9EMDA00AMJ5KX11D6FNPM, code HEAD
+  790921c068efbc2ec8abca5c248581adb295feed.
+- Owner requested adaptive operation. Prepared a separate edit-only
+  runtime overlay for message 1827 under /run/svt-incident-mirror,
+  using the published policy, root-private atomic state, existing
+  exact-container/update-marker and read-only canonical guards.
+  Shared monotonic clock namespace verified. No send/delete/rebind,
+  no changes to canonical 1807 or its 60 s timer, pinned 1734,
+  installed source, signed images or live SQLite metadata.
+  Dry run passed (all phases online, forecast visible).
+- Drained only the mirror timer, retained previous edit wrapper and
+  timer for manual restoration, installed 10 s OnUnitInactiveSec
+  and verified systemd unit. First actual adaptive edit 1827
+  confirmed at 17:35:49 Kyiv, with confirmed baseline and no
+  backoff, job job_01M9G9GNCF00WEZAPZ56J4SAQ1.
+  Actual stable skips at 17:36:02, :15, :28, :41; stable heartbeat
+  edit confirmed at 17:36:56; further stable skips at 17:37:08
+  and :21. Actual check cadence about 13 s including process
+  overhead, stable edit interval 67 s. Fast/medium, phase change,
+  zero voltage and backoff covered by unit tests, not yet observed
+  as live rapid-change/429 events. No imposed voltage changes.
+  Both incident timers active, Production healthy restart=0.
+- Runtime-only temporary mirror persists neither reboot nor
+  container replacement; policy is versioned, runtime integration
+  is not a new signed build. NEXT integrate policy into native
+  monitor, qualify rate-limited transport and concurrent scheduling,
+  then persistent signed deployment after existing lifecycle gates.
+  New push/PR CI still running at check. Keep both incident editors
+  drained during any future reviewed cutover.
+
 ## 2026-12-10 — owner-requested replacement of standalone message 1819
 
 - Owner explicitly requested deletion of the obsolete standalone
