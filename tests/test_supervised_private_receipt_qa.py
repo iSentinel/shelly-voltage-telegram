@@ -4,6 +4,8 @@ import copy
 import json
 import os
 import runpy
+import socket
+import struct
 import threading
 import time
 import unittest
@@ -94,6 +96,21 @@ class PrivateReceiptTests(unittest.TestCase):
         self.writer.send(b"x" * (CORE["MAX_PACKET"] + 1))
         with self.assertRaises(ValueError):
             receiver.receive()
+
+    def test_unexpected_descriptor_closed(self):
+        receiver = self.receiver()
+        fd = os.open("/dev/null", os.O_RDONLY)
+        try:
+            before = len(os.listdir("/proc/self/fd"))
+            self.writer.sendmsg(
+                [json.dumps(self.receipt).encode()],
+                [(socket.SOL_SOCKET, socket.SCM_RIGHTS, struct.pack("i", fd))],
+            )
+            with self.assertRaises(ValueError):
+                receiver.receive()
+            self.assertEqual(len(os.listdir("/proc/self/fd")), before - 1)
+        finally:
+            os.close(fd)
 
     def test_wrong_instance_or_stale(self):
         for key, value in (
