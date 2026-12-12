@@ -286,3 +286,22 @@ a configuration/identity revision check, or a full channel status
 snapshot. A matching caption does not prove all chart details are
 unchanged. It is a bounded first integration step on the private path.
 The full text history and event snapshot contract remains open.
+
+## Consistent bounded SQLite history capture
+
+Storage.status_history_snapshot is a non-integrated read-only capture
+primitive. It returns immutable per-phase daily aggregates and the
+latest historical reading at or before one explicit capture time.
+Only L1 or the canonical L1/L2/L3 tuple is accepted. The latest history
+can predate the current day; it is not a live measurement. Future
+measurements are excluded. Ties use the measurement row ID.
+
+The helper uses the existing fenced connection for its entire lifetime,
+enables query_only and begins one SQLite transaction. The initial
+interleaving fixture exposed the exclusive writer fence: a concurrent
+normal Storage.add call reports SVT_WRITER_LOCK_BUSY. The final test
+verifies this existing guard and that writes resume after capture closes.
+No change to fencing or connection ownership. No rendering, network
+operation or wait belongs inside the read transaction in future wiring.
+The helper is not used by production status rendering yet; full
+configuration, events, identity and live-phase capture remain open.

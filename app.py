@@ -551,6 +551,26 @@ SCHEMA_SQL = """
 """
 
 
+@dataclass(frozen=True)
+class PhaseHistorySnapshot:
+    """Private immutable history for a single configured phase."""
+
+    phase: str
+    count: int
+    minimum: float | None
+    maximum: float | None
+    average: float | None
+    latest: tuple[float, float, float] | None
+
+
+@dataclass(frozen=True)
+class StatusHistorySnapshot:
+    """One SQLite read snapshot, bounded to the capture time."""
+
+    captured_at: float
+    phases: tuple[PhaseHistorySnapshot, ...]
+
+
 class Storage:
     """SQLite storage for measurements and metadata."""
 
@@ -947,6 +967,49 @@ class Storage:
             "max": row[2],
             "avg": row[3],
         }
+
+    def status_history_snapshot(
+        self, now: float, phases: tuple[str, ...]
+    ) -> StatusHistorySnapshot:
+        """Capture daily aggregates and latest history in one transaction."""
+        if not math.isfinite(now) or now <= 0:
+            raise ValueError("invalid capture clock")
+        if phases not in (("L1",), ("L1", "L2", "L3")):
+            raise ValueError("invalid history phase scope")
+        current = datetime.fromtimestamp(now, self.zone)
+        start = current.replace(hour=0, minute=0, second=0, microsecond=0)
+        with closing(fenced_connect(self.path, timeout=10)) as db:
+            db.execute("PRAGMA query_only=ON")
+            db.execute("BEGIN")
+            result = tuple(
+                self.phase_history_snapshot(db, phase, start.timestamp(), now)
+                for phase in phases
+            )
+        return StatusHistorySnapshot(now, result)
+
+    @staticmethod
+    def phase_history_snapshot(
+        db: sqlite3.Connection, phase: str, start: float, now: float
+    ) -> PhaseHistorySnapshot:
+        """Read bounded history through the caller's existing transaction."""
+        row = db.execute(
+            "SELECT COUNT(*), MIN(voltage), MAX(voltage), AVG(voltage) "
+            "FROM measurements WHERE phase=? AND ts>=? AND ts<=?",
+            (phase, start, now),
+        ).fetchone()
+        latest = db.execute(
+            "SELECT ts, voltage, frequency FROM measurements "
+            "WHERE phase=? AND ts<=? ORDER BY ts DESC, id DESC LIMIT 1",
+            (phase, now),
+        ).fetchone()
+        return PhaseHistorySnapshot(
+            phase,
+            int(row[0]),
+            row[1],
+            row[2],
+            row[3],
+            tuple(latest) if latest is not None else None,
+        )
 
     def range_stats(
         self, start: float, end: float, phase: str = "L1"

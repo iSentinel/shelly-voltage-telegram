@@ -1,3 +1,18 @@
+## 2026-12-12 — bounded SQLite history snapshot
+
+- 716e208 full isolated regression 2778/2778 PASS; exact push CI
+  49012269982 and both PR CI 49012274625/49012274693 PASS.
+- PowerWatch 47e2133 five CI jobs PASS, downloaded firmware integrity
+  and layout PASS. Production v0.5.30-hw healthy, meter offline.
+- Add immutable daily/latest per-phase history snapshot through one
+  fenced read-only SQLite transaction with explicit capture bound.
+  Four new tests; targeted 13/13 PASS; quality gate PASS.
+- Existing exclusive writer fence retained; close the read transaction
+  before rendering or any network operation. Not wired to runtime.
+- NEXT: full isolated regression and exact-head CI; integrate live
+  phase/configuration context with history, then design full channel
+  snapshot and single publisher ownership. No production change.
+
 ## 2026-12-12 — private preview shared render clock
 
 - 7b1a92c exact-head push and both PR CI PASS. Gateway recovered;
