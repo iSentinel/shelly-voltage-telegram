@@ -323,3 +323,21 @@ it was corrected to pro_em50. Targeted 11/11 PASS, quality PASS.
 The capture primitive is not wired to the runtime. Complete event,
 forecast, destination identity and publisher ownership contracts
 remain prerequisites for asynchronous delivery.
+
+## Forecast capture with a shared observation clock
+
+The non-integrated measured/history snapshot now obtains local YASNO
+forecast data using the explicit capture clock and existing cache
+validation. Cache reads and serialization take place after releasing
+the configuration lock and closing the history transaction. This
+does not establish atomicity between the independent provider cache
+and meter history. The existing graphic-path YASNO-only policy is
+retained; expired official emergency notices do not restore bars.
+
+Three additional fixture tests verify fixed encoded observations,
+expiry at the two-hour boundary, expired emergency behavior and
+configuration lock release before reading the forecast. Existing
+renderer expiry checks remain in force. The capture is not a send
+intent, contains no destination credentials, and has not been
+connected to the runtime. Event state, destination binding and
+single-publisher ownership remain separate prerequisites.

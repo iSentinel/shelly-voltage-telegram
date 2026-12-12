@@ -1,14 +1,22 @@
 """Disposable database checks for immutable measured/history inputs."""
 
 import json
+import os
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import FrozenInstanceError
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import Mock, patch
+from zoneinfo import ZoneInfo
 
 from test_app import APP, config
+from test_qa_yasno_emergency_state import emergency_response
+from test_yasno_schedule import response
+from test_yasno_widget_preview import settings
+
+from yasno_cache import atomic_write, build_cache
 
 NOW = 1797095000.0
 PHASES = ("L1", "L2", "L3")
@@ -39,7 +47,10 @@ class StatusRenderInputsTests(unittest.TestCase):
                 monitor.phase_states[phase].success(220.0, 50.0, 1.0)
 
     def capture(self, monitor, now=NOW):
-        with patch.object(APP.time, "time", return_value=now):
+        with (
+            patch.dict(os.environ, settings("")),
+            patch.object(APP.time, "time", return_value=now),
+        ):
             return APP.capture_status_render_inputs(monitor)
 
     def test_capture_is_detached_from_later_samples_and_settings(self):
@@ -82,24 +93,97 @@ class StatusRenderInputsTests(unittest.TestCase):
         monitor.telegram.send.assert_not_called()
         monitor.telegram.edit.assert_not_called()
 
+    @staticmethod
+    def try_config_lock(monitor):
+        """Probe configuration lock availability in a different thread."""
+        acquired = monitor.config_lock.acquire(blocking=False)
+        if acquired:
+            monitor.config_lock.release()
+        return acquired
+
     def test_config_lock_held_during_history_and_released_afterward(self):
         monitor = self.make_monitor()
         original = monitor.storage.status_history_snapshot
 
-        def try_lock():
-            acquired = monitor.config_lock.acquire(blocking=False)
-            if acquired:
-                monitor.config_lock.release()
-            return acquired
-
         with ThreadPoolExecutor(max_workers=1) as pool:
 
             def read(now, phases):
-                self.assertFalse(pool.submit(try_lock).result(timeout=2))
+                self.assertFalse(
+                    pool.submit(self.try_config_lock, monitor).result(
+                        timeout=2
+                    )
+                )
                 return original(now, phases)
 
             with patch.object(
                 monitor.storage, "status_history_snapshot", read
             ):
                 self.capture(monitor)
-            self.assertTrue(pool.submit(try_lock).result(timeout=2))
+            self.assertTrue(
+                pool.submit(self.try_config_lock, monitor).result(timeout=2)
+            )
+
+    def forecast_capture(self, monitor, source, age):
+        """Read a real sealed synthetic forecast at the capture clock."""
+        now = datetime.fromtimestamp(NOW, ZoneInfo("Europe/Kyiv"))
+        path = monitor.storage.path.parent / "forecast.json"
+        fetched = now - timedelta(seconds=age)
+        atomic_write(str(path), build_cache(source(fetched), fetched))
+        env = settings("")
+        env["YASNO_TRUSTED_CACHE_FILE"] = str(path)
+        with (
+            patch.dict(os.environ, env),
+            patch.object(APP.time, "time", return_value=NOW),
+        ):
+            return APP.capture_status_render_inputs(monitor)
+
+    def test_forecast_capture_is_fixed_and_expiry_is_rechecked(self):
+        monitor = self.make_monitor()
+        self.populate(monitor)
+        frame = self.forecast_capture(monitor, response, 7200)
+        state = json.loads(frame.widget_payload)
+        self.assertEqual(state["src"], "yasno")
+        self.assertEqual(len(state["b"]), 48)
+        self.assertEqual(state["u"], NOW - 7200)
+        later = self.forecast_capture(monitor, response, 7201)
+        self.assertNotIn("b", json.loads(later.widget_payload))
+        self.assertEqual(json.loads(frame.widget_payload), state)
+        self.assertIn(
+            "YASNO",
+            APP.widget_fallback_text(
+                frame.widget_payload, now=NOW, language="en"
+            ),
+        )
+        self.assertNotIn(
+            "YASNO",
+            APP.widget_fallback_text(
+                frame.widget_payload, now=NOW + 1, language="en"
+            ),
+        )
+
+    def test_expired_emergency_does_not_restore_bars(self):
+        monitor = self.make_monitor()
+        self.populate(monitor)
+        fresh = self.forecast_capture(monitor, emergency_response, 7200)
+        self.assertEqual(json.loads(fresh.widget_payload)["n"], "emergency")
+        stale = self.forecast_capture(monitor, emergency_response, 7201)
+        state = json.loads(stale.widget_payload)
+        self.assertNotIn("n", state)
+        self.assertNotIn("b", state)
+        self.assertEqual(state["v"], 220.0)
+
+    def test_forecast_read_releases_configuration_lock(self):
+        monitor = self.make_monitor()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+
+            def forecast(clock):
+                self.assertEqual(clock, NOW)
+                self.assertTrue(
+                    pool.submit(self.try_config_lock, monitor).result(
+                        timeout=2
+                    )
+                )
+                return None
+
+            with patch.object(APP, "cached_yasno_preview_args", forecast):
+                self.capture(monitor)

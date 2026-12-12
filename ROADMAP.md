@@ -1,3 +1,18 @@
+## 2026-12-12 — shared-clock forecast capture
+
+- 1dcc6d0 full isolated regression 2786/2786 PASS; one PR CI
+  already PASS at initial observation, remaining CI running.
+- ESP32 481b894 all five CI jobs PASS; prior blocked modification
+  remains excluded. No new ESP32 source change.
+- Add existing validated YASNO cache projection to immutable
+  measured/history capture. One clock; cache I/O and serialization
+  outside config lock. Three new tests; targeted 26/26 PASS,
+  quality gate PASS.
+- NEXT: full regression and exact-head CI, then event state
+  coherence and destination context. Independent provider and
+  meter captures are not an atomic cross-source transaction.
+  No runtime wiring or production change.
+
 ## 2026-12-12 — combined measured and history inputs
 
 - 8b825b6 full regression 2782/2782 PASS; exact push CI 49017398097

@@ -2521,14 +2521,16 @@ def capture_status_render_inputs(monitor: Monitor) -> StatusRenderInputs:
         )
         labels = tuple(monitor.phase_label(phase) for phase in phases)
         history = monitor.storage.status_history_snapshot(clock, phases)
-        payload = widget_public_data(
-            snapshots.pop("L1"),
-            phases=snapshots or None,
-            language=language,
-            max_sample_age=max_age,
-            voltage_limits=limits,
-            now=clock,
-        )
+    forecast = cached_yasno_preview_args(clock) or {}
+    payload = widget_public_data(
+        snapshots.pop("L1"),
+        phases=snapshots or None,
+        language=language,
+        max_sample_age=max_age,
+        voltage_limits=limits,
+        now=clock,
+        **forecast,
+    )
     return StatusRenderInputs(
         clock, language, labels, max_age, limits, payload, history
     )
