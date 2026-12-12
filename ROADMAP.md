@@ -1,3 +1,17 @@
+## 2026-12-12 — deferred sample freshness
+
+- f317a8f full networkless regression 2768/2768 PASS; push CI
+  49002091308 and PR CI 49002095799 PASS.
+- Fix deferred graph/widget freshness: optional stricter per-phase
+  max_age, legacy 60-second ceiling, invalid explicit limit fails
+  closed. V4/V5, caption and HTML consume the same limit.
+- Four new regression groups, targeted 39/39 PASS, quality PASS.
+- Parallel ESP32 development in iSentinel/PowerWatch-ESP32; separate
+  source, QA, delivery gate and hardware acceptance.
+- NEXT: full regression, exact-head CI, then immutable full-status
+  snapshot and single publisher/event ownership design.
+  No production or firmware changes.
+
 ## 2026-12-12 — bounded periodic delivery separation model
 
 - e014d45 full isolated regression 2758/2758 PASS; exact push

@@ -19,9 +19,9 @@ from telegram_smooth_type import draw_voltage_type
 from telegram_uk_bitmap import UKRAINIAN_FONT
 from telegram_widget_data import (
     MAX_FORECAST_AGE,
-    MAX_SAMPLE_AGE,
     MIN_VISIBLE_VOLTAGE,
     numeric,
+    sample_age_limit,
     valid_emergency_notice,
 )
 
@@ -114,7 +114,8 @@ def current_measurement(state: dict, now: float) -> dict:
         }
     timestamp = numeric(state.get("t"), 1, now + 2)
     voltage = numeric(state.get("v"), MIN_VISIBLE_VOLTAGE, 400)
-    if timestamp is None or not 0 <= now - timestamp <= MAX_SAMPLE_AGE:
+    limit = sample_age_limit(state)
+    if limit <= 0 or timestamp is None or not 0 <= now - timestamp <= limit:
         return {"status": "stale"}
     if voltage is None:
         return {"status": "unknown"}

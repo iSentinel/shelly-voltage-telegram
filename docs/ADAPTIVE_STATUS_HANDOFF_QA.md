@@ -254,3 +254,19 @@ Integration prerequisites:
 The mailbox is an independently tested building block only. The
 production loop is unchanged and no asynchronous delivery option
 has been added.
+
+## Deferred sample freshness contract
+
+The existing graphic snapshot can carry a stricter configured freshness
+limit than the legacy 60-second renderer ceiling. Encode that limit as
+optional per-phase max_age metadata for live values only. Older states
+without the field retain the 60-second default. Invalid explicit limits
+fail closed; no field can extend the upper bound. V4 and V5 renderers,
+the widget caption and HTML widget consume the same limit. Integer
+timestamps remain conservative. The wire schema stays at version 1.
+
+Offline tests cover a 20-second limit at ages 20 and 21 seconds,
+three independent phases, old states, upper cap and invalid inputs.
+This addresses deferred graph/widget freshness only; full status text
+and durable event delivery remain distinct integration prerequisites.
+No production modification or worker activation.
