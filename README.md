@@ -84,6 +84,14 @@ flowchart LR
 
 ## Voltage alert status notifications
 
+If a separate bot posts Ukrainian power notices in the same public channel,
+set `TELEGRAM_POWER_NOTICE_CHANNEL` to its public username (without `@`)
+in the deployment configuration. The graphics mode waits for that cycle's
+«Світло з’явилося» post before replacing the voltage card. While the notice
+is pending, readings continue to update on the existing card. A later card
+that was already confirmed is reused after a restart. Leave the setting
+empty for channels that do not publish these notices.
+
 Low- and high-voltage transitions replace the shared Telegram status message
 instead of creating separate alert messages. The new status is published first;
 the previous status is deleted only after the replacement succeeds.

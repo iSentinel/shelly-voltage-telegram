@@ -52,6 +52,7 @@ from outage_data_ua import read_snapshot
 from telegram_card_png import render_card_png
 from telegram_channel_yasno import append_yasno_forecast
 from telegram_i18n import LANGUAGES, command_descriptions, duration_text, tr
+from telegram_power_notice import CHANNEL_NAME, read_power_recovery
 from telegram_widget_data import slots_from_community, widget_public_data
 from telegram_widget_fallback import widget_fallback_text
 from update_info import release_notice
@@ -3484,19 +3485,28 @@ class Monitor:
         result = self.telegram.send(text, notify=notify, chat_id=target)
         return result, "text"
 
-    def publish_graphic_status(self, text: str, notify: bool = False) -> bool:
+    def publish_graphic_status(
+        self, text: str, notify: bool = False, *, recovery: bool = False
+    ) -> bool:
         """Serialize channel mutations and preserve status identity."""
 
         # Polling already holds config_lock. Keep the same lock order here.
         with self.config_lock, self.status_publish_lock:
-            return self._publish_graphic_status_locked(text, notify)
+            return self._publish_graphic_status_locked(
+                text, notify, recovery=recovery
+            )
 
     def _publish_graphic_status_locked(
-        self, text: str, notify: bool = False
+        self, text: str, notify: bool = False, *, recovery: bool = False
     ) -> bool:
         """Persist unresolved uploads so retries cannot duplicate posts."""
 
-        if self.legacy_confirmation_pending():
+        # Guard the edit path too when no previous post is bound.
+        if self.legacy_confirmation_pending() or (
+            not recovery
+            and os.getenv("TELEGRAM_POWER_NOTICE_CHANNEL", "").strip()
+            and self.storage.get_meta(RECOVERY_ROTATION_PENDING_KEY)
+        ):
             return False
         key = self.status_message_key()
         old_id = self.storage.get_meta(key)
@@ -3759,19 +3769,19 @@ class Monitor:
     def rotate_status_after_recovery(self, duration: float) -> None:
         """Keep the old channel status until its replacement is published."""
 
-        if self.legacy_confirmation_pending():
-            return
-        if not self.telegram.enabled:
+        if self.legacy_confirmation_pending() or not self.telegram.enabled:
             return
         pending_at = self.storage.get_meta(RECOVERY_ROTATION_PENDING_KEY)
         self.last_recovery_duration = duration
-        self.last_recovery_at = (
-            float(pending_at) if pending_at else time.time()
-        )
+        self.last_recovery_at = float(pending_at or time.time())
         key = self.status_message_key()
         old_id = self.storage.get_meta(key)
         if self.graphic_channel_opted_in():
-            self.rotate_graphic_status_after_recovery()
+            channel = os.getenv("TELEGRAM_POWER_NOTICE_CHANNEL", "").strip()
+            if channel:
+                self.rotate_after_public_power_notice(channel, duration)
+            else:
+                self.rotate_graphic_status_after_recovery()
             return
         if self.rotate_legacy_photo_after_recovery():
             return
@@ -3807,10 +3817,75 @@ class Monitor:
             self.finish_voltage_status_update()
         return True
 
+    def public_power_notice(
+        self, channel: str, started_at: float
+    ) -> int | None:
+        """Verify the public name belongs to this bot's status destination."""
+
+        if not CHANNEL_NAME.fullmatch(channel):
+            return None
+        target = self.telegram.status_chat_id
+        try:
+            binding = channel, target
+            if getattr(self, "verified_power_notice_channel", None) != binding:
+                chat = self.telegram.call("getChat", {"chat_id": target})
+                if (
+                    not isinstance(chat, dict)
+                    or chat.get("type") != "channel"
+                    or str(chat.get("username", "")).lower() != channel
+                    or str(chat.get("id")) != target
+                ):
+                    return None
+                self.verified_power_notice_channel = binding
+            return read_power_recovery(channel, started_at)
+        except (OSError, RuntimeError, ValueError) as exc:
+            logger.debug("Power notice unavailable: {}", type(exc).__name__)
+            return None
+
+    def rotate_after_public_power_notice(
+        self, channel: str, duration: float
+    ) -> None:
+        """Keep editing the card until the power-on notice is visible."""
+
+        self.storage.set_meta(
+            RECOVERY_ROTATION_PENDING_KEY, str(self.last_recovery_at)
+        )
+        states = (
+            self.phase_states[phase].snapshot()
+            for phase in self.active_phases()
+        )
+        notice = None
+        if all(state["connectivity"] == "online" for state in states):
+            notice = self.public_power_notice(
+                channel.lower(), self.last_recovery_at - duration
+            )
+        current = self.storage.get_meta(self.status_message_key())
+        already_after = (
+            notice is not None
+            and self.valid_legacy_status_target(
+                current, self.telegram.status_chat_id
+            )
+            and int(current) > notice
+        )
+        if notice is not None and not already_after:
+            self.rotate_graphic_status_after_recovery()
+            return
+        if current and self.update_graphic_status(
+            multiphase_status_text(self)
+        ):
+            pending = self.storage.get_meta("telegram_graphic_publish_pending")
+            if already_after and pending is None:
+                self.storage.delete_meta(RECOVERY_ROTATION_PENDING_KEY)
+                self.storage.delete_meta(
+                    "voltage_status_edit_window_started_at"
+                )
+            self.finish_voltage_status_update()
+
     def rotate_graphic_status_after_recovery(self) -> None:
         """Preserve pending recovery on an unverified media publish."""
 
-        if self.publish_graphic_status(multiphase_status_text(self)):
+        text = multiphase_status_text(self)
+        if self.publish_graphic_status(text, recovery=True):
             self.storage.delete_meta(RECOVERY_ROTATION_PENDING_KEY)
             self.storage.delete_meta("voltage_status_edit_window_started_at")
             self.finish_voltage_status_update()
