@@ -1,3 +1,18 @@
+## 2026-12-12 — combined measured and history inputs
+
+- 8b825b6 full regression 2782/2782 PASS; exact push CI 49017398097
+  and both PR CI 49017402014/49017402016 PASS.
+- ESP32 481b894 CI PASS; downloaded QA artifact integrity/layout
+  PASS, 1118208 bytes. Production healthy, meter still offline.
+- Add immutable measured/history render input capture with one clock,
+  configuration lock, phase labels, thresholds and bounded history.
+  Four new tests; targeted 11/11 PASS; quality PASS.
+- ESP32 proposed conflicting equal-timestamp observation qualification
+  was blocked by the tool; no alternate write attempted.
+- NEXT: full isolated regression and CI; event/forecast and destination
+  context qualification, then single-publisher integration. Capture is
+  not wired to runtime. No production change.
+
 ## 2026-12-12 — bounded SQLite history snapshot
 
 - 716e208 full isolated regression 2778/2778 PASS; exact push CI

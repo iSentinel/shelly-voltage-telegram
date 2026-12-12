@@ -2490,6 +2490,50 @@ def plan_graphic_status_action(
     return "edit_caption" if media_kind == "photo" else "edit_text"
 
 
+@dataclass(frozen=True)
+class StatusRenderInputs:
+    """Immutable measured/history inputs, not a publication intent."""
+
+    captured_at: float
+    language: str
+    phase_labels: tuple[str, ...]
+    max_sample_age: float
+    voltage_limits: tuple[float, float, float, float]
+    widget_payload: str
+    history: StatusHistorySnapshot
+
+
+def capture_status_render_inputs(monitor: Monitor) -> StatusRenderInputs:
+    """Read bounded status inputs without rendering or network operations."""
+    with monitor.config_lock:
+        clock = time.time()
+        phases = monitor.active_phases()
+        snapshots = {
+            phase: monitor.phase_states[phase].snapshot() for phase in phases
+        }
+        language = monitor.language
+        max_age = monitor.cfg.stale_after
+        limits = (
+            monitor.critical_low,
+            monitor.warning_low,
+            monitor.warning_high,
+            monitor.critical_high,
+        )
+        labels = tuple(monitor.phase_label(phase) for phase in phases)
+        history = monitor.storage.status_history_snapshot(clock, phases)
+        payload = widget_public_data(
+            snapshots.pop("L1"),
+            phases=snapshots or None,
+            language=language,
+            max_sample_age=max_age,
+            voltage_limits=limits,
+            now=clock,
+        )
+    return StatusRenderInputs(
+        clock, language, labels, max_age, limits, payload, history
+    )
+
+
 def private_graphic_preview_state(monitor: Monitor) -> str:
     """Create private read-only meter state and fresh verified YASNO data."""
 

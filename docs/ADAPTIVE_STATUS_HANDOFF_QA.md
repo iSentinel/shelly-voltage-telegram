@@ -305,3 +305,21 @@ No change to fencing or connection ownership. No rendering, network
 operation or wait belongs inside the read transaction in future wiring.
 The helper is not used by production status rendering yet; full
 configuration, events, identity and live-phase capture remain open.
+
+## Combined measured and history inputs
+
+StatusRenderInputs captures an immutable widget payload, phase labels,
+language, freshness configuration and bounded SQLite history under
+the existing configuration lock. The clock is shared by the history
+query and widget serialization. The history transaction is closed
+before returning. The structure deliberately excludes credentials,
+destination identity, forecast data and event delivery authorization.
+Historical values must never be substituted for stale live values.
+
+Four disposable-fixture tests cover later sample/settings changes,
+stale history separation, single-phase labels, and lock lifetime.
+The initial single-phase fixture used an unsupported meter identifier;
+it was corrected to pro_em50. Targeted 11/11 PASS, quality PASS.
+The capture primitive is not wired to the runtime. Complete event,
+forecast, destination identity and publisher ownership contracts
+remain prerequisites for asynchronous delivery.
