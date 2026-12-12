@@ -1,3 +1,17 @@
+## 2026-12-12 — private preview shared render clock
+
+- 7b1a92c exact-head push and both PR CI PASS. Gateway recovered;
+  fast-forward synchronized the previously published QA source.
+- Production v0.5.30-hw healthy, no restarts; meter still offline,
+  Telegram delivery functional at observation.
+- Private graphic preview shares immutable widget payload and one
+  render clock across image/caption, checks caption freshness and
+  clock rollback before upload. Two new regressions, targeted
+  22/22 PASS, quality PASS. Public channel path unchanged.
+- NEXT: full isolated regression, exact-head CI, then full channel
+  snapshot and single publisher/event ownership. No production
+  mutation. Prior mask/rollback and physical gates remain open.
+
 ## 2026-12-12 — periodic snapshot boundary qualification
 
 - Previous a9c60b2: full isolated regression 2773/2773 PASS,

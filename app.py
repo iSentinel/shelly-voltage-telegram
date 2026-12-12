@@ -2458,6 +2458,16 @@ def private_graphic_preview_state(monitor: Monitor) -> str:
     )
 
 
+def private_preview_still_current(
+    payload: str, caption: str, rendered_at: float
+) -> bool:
+    """Reject a changed freshness projection before a private upload."""
+    now = time.time()
+    return now >= rendered_at and caption == widget_fallback_text(
+        payload, now=now
+    )
+
+
 def compact_preview_text(monitor: Monitor) -> str:
     """Show fresh measurements or explicit unknown status privately."""
 
@@ -6698,10 +6708,13 @@ class Monitor:
 
         try:
             payload = private_graphic_preview_state(self)
-            caption = widget_fallback_text(payload)
+            clock = time.time()
+            caption = widget_fallback_text(payload, now=clock)
             with tempfile.TemporaryDirectory(prefix="shelly-card-") as folder:
                 image = Path(folder) / "status.png"
-                render_card_png(json.loads(payload), image)
+                render_card_png(json.loads(payload), image, now=clock)
+                if not private_preview_still_current(payload, caption, clock):
+                    raise ValueError("private graphic preview expired")
                 self.telegram.send_file(
                     "sendPhoto", "photo", image, caption, chat_id=sender_id
                 )

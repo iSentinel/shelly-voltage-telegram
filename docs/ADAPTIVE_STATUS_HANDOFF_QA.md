@@ -270,3 +270,19 @@ three independent phases, old states, upper cap and invalid inputs.
 This addresses deferred graph/widget freshness only; full status text
 and durable event delivery remain distinct integration prerequisites.
 No production modification or worker activation.
+
+## Shared clock for private graphic preview
+
+The private administrator PNG preview now renders the image and caption
+from the same immutable widget payload and explicit wall-clock value.
+Immediately before starting the private upload, rebuild the caption
+from that same payload at the current clock. Reject if its projection
+changed or the clock moved backwards. This catches an expired voltage
+or forecast while rendering. The existing private error path remains;
+no public mutation or retry is introduced.
+
+This is not a complete freshness guarantee during network transfer,
+a configuration/identity revision check, or a full channel status
+snapshot. A matching caption does not prove all chart details are
+unchanged. It is a bounded first integration step on the private path.
+The full text history and event snapshot contract remains open.

@@ -95,8 +95,8 @@ class PrivateGraphicPreviewTests(unittest.TestCase):
         monitor.telegram.send_file = Mock()
         original = APP.render_card_png
 
-        def capture(state, path):
-            status = original(state, path)
+        def capture(state, path, now=None):
+            status = original(state, path, now=now)
             snapshots.append(status)
             return status
 
@@ -167,6 +167,41 @@ class PrivateGraphicPreviewTests(unittest.TestCase):
             telegram.send_photo(image, "Legacy")
             args = telegram.api_session.post.call_args.kwargs
             self.assertEqual(args["data"]["chat_id"], "-1009")
+
+    def test_expiry_during_render_rejects_private_image(self):
+        """A slow render must not send an expired image or caption."""
+        monitor = make_monitor("en")
+        clock = [1797095000.0]
+        monitor.cfg = APP.replace(monitor.cfg, stale_after=20)
+        monitor.telegram.send_file = Mock()
+
+        def render(state, path, now=None):
+            self.assertEqual(now, clock[0])
+            self.assertEqual(state["v"], 230.0)
+            clock[0] += 21
+
+        with (
+            patch.object(APP.time, "time", side_effect=lambda: clock[0]),
+            patch.object(APP, "cached_yasno_preview_args", return_value=None),
+            patch.object(APP, "render_card_png", side_effect=render),
+        ):
+            monitor.state.success(230.0, 50.0, 1.0)
+            monitor.handle_update(private_graphic_update(7))
+        monitor.telegram.send_file.assert_not_called()
+        monitor.telegram.send.assert_called_once()
+        self.assertEqual(
+            monitor.telegram.send.call_args.kwargs["chat_id"], "7"
+        )
+        monitor.telegram.edit.assert_not_called()
+
+    def test_preview_clock_rollback_rejects_upload(self):
+        """A backward clock change cannot extend preview freshness."""
+        payload = '{"schema":1,"l":"en","s":"offline"}'
+        caption = APP.widget_fallback_text(payload, now=1000)
+        with patch.object(APP.time, "time", return_value=999):
+            self.assertFalse(
+                APP.private_preview_still_current(payload, caption, 1000)
+            )
 
     def test_render_failure_never_falls_back_to_public_channel(self):
         """A rendering exception may only deliver private text feedback."""
