@@ -201,3 +201,56 @@ pinning, and is not a pure network round-trip or a hardware latency
 guarantee. Recovery/event publication paths are not measured by this
 periodic-attempt observation. No new delivery or retry policy is
 introduced.
+
+## Offline periodic mailbox scheduling contract
+
+Polling currently performs recovery and alarm side effects synchronously,
+not only periodic publication. Simply moving update_status to another
+thread would not eliminate those delays. The periodic path also holds
+the configuration lock through rendering and delivery. Reusing that
+lock structure in a background worker would still block polling.
+
+The new QA-only scripts/periodic_delivery_model.py models immutable
+periodic frames and one pending slot plus one in-flight slot. Pending
+periodic frames may be replaced by newer frames. An in-flight frame
+cannot be replaced or claimed twice. Only its exact confirmed
+completion advances the acknowledged sequence; an unambiguously
+rejected result does not advance or replay it. An ambiguous result
+quarantines the mailbox, clears queued work and rejects new offers.
+There is deliberately no recovery or reset API. Closing discards
+pending work but accepts the outstanding result.
+
+The bound is on frame count, not on payload byte size. The model has no
+external I/O, runtime worker or durable state. Its sequence numbers
+are not Telegram message IDs or authorization tokens. It cannot
+classify a Telegram failure as definite versus ambiguous. In particular,
+a generic false return or transport timeout must not be mapped to
+definite rejection without the existing publication evidence checks.
+
+Virtual-clock acceptance with a synthetic 10-second producer and
+30-second successful deliveries over 120 seconds (inclusive endpoints):
+13 offers, 4 confirmations, 8 replaced queued frames and 1 outstanding
+frame. The sample schedule remains 10 seconds and at most two frames
+are outstanding. This does not establish hardware latency.
+
+Integration prerequisites:
+
+- Build an immutable, bounded-size status snapshot under the existing
+  configuration lock; identify all graphic render dependencies and
+  release the configuration lock before rendering or waiting on I/O.
+- Preserve a single serialized owner of all channel mutations, including
+  recovery, alarm, pin, cleanup and command-triggered status paths.
+- Keep durable event transitions and pending send intents independent
+  of periodic coalescing. No event loss or conversion of uncertain
+  sends into automatic retries.
+- Bind the acknowledged electrical baseline to the exact delivered
+  snapshot and verify current configuration and status identity before
+  each mutation. Retain existing backoff, minimum edit interval,
+  pending publication, writer and shutdown protections.
+- Qualify cancellation, process restart, queue saturation, producer
+  progress, stale configuration, fault injection and recovery on
+  disposable data before exposing a runtime option.
+
+The mailbox is an independently tested building block only. The
+production loop is unchanged and no asynchronous delivery option
+has been added.

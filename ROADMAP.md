@@ -1,3 +1,21 @@
+## 2026-12-12 — bounded periodic delivery separation model
+
+- e014d45 full isolated regression 2758/2758 PASS; exact push
+  CI 48997419657 and PR CI 48997424405 PASS.
+- Live production still v0.5.30-hw, PHOTO delivery functional,
+  zero pending intents, temporary editors inactive, meter offline.
+- QA-only immutable periodic mailbox with one pending and one
+  in-flight frame; exact completion, no ambiguous outcome replay,
+  bounded backlog and closed-state behavior. Not wired to runtime.
+- Virtual clock: 13 samples at 10-second intervals over 120 seconds
+  with 30-second mock delivery; 4 confirmations, 8 coalesced frames,
+  1 outstanding frame. Physical latency remains unqualified.
+- NEXT: inventory immutable render snapshot dependencies, single
+  publisher ownership and durable event delivery before runtime
+  integration. Full isolated regression and exact-head CI first.
+  Signed release/rollback, persistent editor quiescence and
+  hardware acceptance remain separate gates. No production changes.
+
 ## 2026-12-12 — production reconciliation and cadence observations
 
 - efab863 full networkless regression 2755/2755 PASS; exact push
