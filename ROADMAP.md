@@ -1,3 +1,42 @@
+## 2026-12-12 — periodic snapshot boundary qualification
+
+- Previous a9c60b2: full isolated regression 2773/2773 PASS,
+  exact-head push CI 49008688324 and PR CI 49008696110/49008696178
+  PASS. PowerWatch-ESP32 6bc74da: five CI jobs PASS (49008389931).
+- Add three offline cross-component regression cases in
+  tests/test_periodic_snapshot_boundary.py: claimed immutable frame
+  versus newer pending frame; independent expiry and caption freshness;
+  ambiguous completion prevents release of the newer frame.
+  QA source commits 9452d17/86428ab; CI pending at recording.
+- Gateway SSH connection timed out twice. No current production or
+  device qualification, no local full regression in this increment.
+  ESP32 source-write API returned 403. No permission bypass or flash.
+
+### Next runtime contract (design only)
+
+- Capture one immutable, bounded status snapshot with measurement time,
+  per-phase sample and configured freshness, language and labels,
+  threshold/configuration revision, event continuity and current
+  status identity. Bind history queries to one read-only SQLite
+  snapshot and retain the qualified forecast observation and expiry.
+- Derive graph, caption and cadence baseline from that same capture.
+  Before a mutation, reject expired captures and changed identity,
+  configuration or event context. Do not send stale cached text as a
+  fallback. Revalidate after rendering against current clock; retain
+  existing publication, backoff and durable pending gates.
+- Use one serialized channel mutation owner for periodic, command,
+  event, recovery, cleanup and pin paths. Do not coalesce durable
+  event intents. Keep ACK baseline tied to the exact delivered frame,
+  not the latest producer state. Never advance ACK on uncertainty.
+- ESP32: independent boot-local model of exact acknowledged snapshot
+  ownership, copying the candidate by value; settle only the matching
+  attempt after durable delivery owner acceptance. Preserve the 60s
+  minimum and retry deadline. No source change until write access is
+  available. No runtime worker or release claim.
+- NEXT: qualify the new tests, recover Gateway access, implement
+  immutable full-status capture as a separately reviewed increment.
+  Prior mask draft, signed release and rollback gates remain open.
+
 ## 2026-12-12 — deferred sample freshness
 
 - f317a8f full networkless regression 2768/2768 PASS; push CI
