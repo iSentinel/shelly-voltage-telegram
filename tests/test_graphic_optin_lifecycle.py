@@ -35,6 +35,8 @@ METHODS = (
     "legacy_media_guard",
     "rotate_status_after_recovery",
     "rotate_graphic_status_after_recovery",
+    "rotate_after_public_power_notice",
+    "public_power_notice",
     "rotate_legacy_photo_after_recovery",
     "replace_voltage_status",
     "maybe_rotate_stable_recovery_status",
@@ -608,6 +610,55 @@ class GraphicOptinLifecycleTests(unittest.TestCase):
             "101", 555
         )
         monitor.finish_voltage_status_update.assert_called_once()
+
+    def test_waits_for_public_notice_before_replacing_card(self):
+        """Refresh in place while waiting, then create exactly one card."""
+
+        monitor, state = self.make_monitor(
+            {
+                "telegram_status_message_id": "101",
+                "telegram_status_media_identity": "photo:-100123:101",
+            }
+        )
+        monitor.graphic_channel_opted_in = Mock(return_value=True)
+        monitor.active_phases = Mock(return_value=("L1",))
+        monitor.phase_states = {"L1": Mock()}
+        monitor.phase_states["L1"].snapshot.return_value = {
+            "connectivity": "online"
+        }
+        monitor.public_power_notice = Mock(side_effect=[None, 111, 111])
+        with (
+            patch.dict(
+                os.environ, {"TELEGRAM_POWER_NOTICE_CHANNEL": "example"}
+            ),
+            patch.object(APP, "multiphase_status_text", return_value="Online"),
+        ):
+            monitor.rotate_status_after_recovery(20.0)
+            monitor.telegram.edit_photo.assert_called_once()
+            monitor.telegram.send_status_photo.assert_not_called()
+            self.assertIn(APP.RECOVERY_ROTATION_PENDING_KEY, state)
+            self.assertFalse(monitor.publish_graphic_status("Possible alert"))
+            monitor.rotate_status_after_recovery(20.0)
+            self.assertEqual(state["telegram_status_message_id"], "555")
+            # A retry can still arrive after Telegram accepted the new card.
+            monitor.rotate_status_after_recovery(20.0)
+        monitor.telegram.send_status_photo.assert_called_once()
+        monitor.delete_previous_voltage_status.assert_called_once_with(
+            "101", 555
+        )
+        self.assertNotIn(APP.RECOVERY_ROTATION_PENDING_KEY, state)
+
+    def test_waiting_for_notice_blocks_first_publish_via_edit_path(self):
+        """Refresh cannot send a new card while the notice is missing."""
+
+        monitor, _ = self.make_monitor(
+            {APP.RECOVERY_ROTATION_PENDING_KEY: "1000"}
+        )
+        with patch.dict(
+            os.environ, {"TELEGRAM_POWER_NOTICE_CHANNEL": "example"}
+        ):
+            self.assertFalse(monitor.update_graphic_status("Online"))
+        monitor.telegram.send_status_photo.assert_not_called()
 
     def test_ambiguous_recovery_never_creates_second_message(self):
         """Timeout preserves recovery work while blocking duplicate publish."""
