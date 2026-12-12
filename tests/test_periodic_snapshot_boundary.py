@@ -59,18 +59,17 @@ class PeriodicSnapshotBoundaryTests(unittest.TestCase):
         clock = NOW + 21
         state = json.loads(old.payload)
         self.assertEqual(current_measurement(state, clock)["status"], "stale")
+        phases = phase_measurements(state, clock)
         self.assertEqual(
-            {p: v["status"] for p, v in phase_measurements(state, clock).items()},
+            {p: v["status"] for p, v in phases.items()},
             dict.fromkeys(("L1", "L2", "L3"), "stale"),
         )
         caption = widget_fallback_text(old.payload.decode(), now=clock)
         self.assertNotIn("232.0", caption)
         self.assertTrue(box.complete(old.sequence, False))
         new = box.take()
-        self.assertEqual(
-            phase_measurements(json.loads(new.payload), clock)["L2"]["voltage"],
-            237.0,
-        )
+        phases = phase_measurements(json.loads(new.payload), clock)
+        self.assertEqual(phases["L2"]["voltage"], 237.0)
         self.assertIsNone(box.snapshot().acknowledged)
 
     def test_uncertain_frame_does_not_release_newer_snapshot(self):
