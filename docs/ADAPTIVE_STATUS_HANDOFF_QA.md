@@ -166,3 +166,38 @@ enable or qualify a production handoff.
 The independent worktree is based on the last CI-accepted checkpoint;
 the unfinished persistent editor mask patch is deliberately excluded
 and retained separately. No production changes.
+
+## Production checkpoint and periodic delivery observations
+
+Read-only inspection on 2026-12-12 confirmed the installed v0.5.30-hw
+source version and the expected immutable image digest. The release
+checker now reports success and its installed unit matches the
+published credential-based unit. Both temporary editor timers are
+inactive; the canonical PHOTO marker matches the current status ID,
+and the public embed matches that ID. There are no pending graphic,
+text or recovery intents in the observed database snapshot.
+
+The old mirror target file remains present but is not the current
+canonical binding. Earlier proposed handoff fingerprints and plans
+are obsolete. This observation does not independently establish the
+history of the previous cutover or how its pending intents were
+resolved. No production changes were made by this inspection.
+
+Meter TCP connection from LXC failed with errno 113; a direct route
+exists and the neighbor entry was INCOMPLETE. Three open outages,
+stale samples and readiness HTTP 503 block physical qualification,
+although the monitor process and Telegram status delivery remain
+healthy. Restore meter reachability before hardware acceptance.
+
+The adaptive QA branch now exposes the configured cadence and the
+last completed periodic render/upsert attempt in the existing
+telegram_status_delivery health section and Prometheus metrics.
+An immutable duration/outcome tuple records the observation without
+requiring another configuration lock in the observation helper.
+Unknown attempt data is null in JSON and NaN in metrics. Failed or
+exceptional attempts do not advance the acknowledged baseline.
+The elapsed time covers rendering and upsert, excludes subsequent
+pinning, and is not a pure network round-trip or a hardware latency
+guarantee. Recovery/event publication paths are not measured by this
+periodic-attempt observation. No new delivery or retry policy is
+introduced.

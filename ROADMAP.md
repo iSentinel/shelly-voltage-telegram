@@ -1,3 +1,22 @@
+## 2026-12-12 — production reconciliation and cadence observations
+
+- efab863 full networkless regression 2755/2755 PASS; exact push
+  CI 48675962586 and PR CI 48676018565 PASS.
+- Read-only production inspection confirms v0.5.30-hw signed release
+  digest, healthy process, successful release checker, matching PHOTO
+  binding, zero pending intents and inactive temporary editor timers.
+  Earlier handoff plans are obsolete; historical cutover not audited.
+- Meter unreachable (TCP errno 113, direct route, incomplete neighbor);
+  three open outages, stale samples and readiness HTTP 503 block
+  physical validation. Telegram status delivery remains functional.
+- Add configured cadence and completed periodic render/upsert duration
+  and outcome to health and metrics, preserving existing pending and
+  ACK semantics. Targeted 84/84 PASS; quality gate PASS.
+- NEXT: full isolated regression and exact-head CI, then review
+  signed adaptive candidate and hardware latency after meter recovery.
+  Incomplete persistent mask draft remains excluded and blocked.
+  No production changes.
+
 ## 2026-12-11 — independent periodic cadence serialization
 
 - c1fdea8 full local networkless regression 2753/2753 PASS;

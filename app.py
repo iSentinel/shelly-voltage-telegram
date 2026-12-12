@@ -2819,6 +2819,7 @@ class Monitor:
         self.last_sent_secondary: dict[str, tuple[float | None, str]] = {}
         self.last_telegram = 0.0
         self.last_status_success: float | None = None
+        self.last_periodic_attempt: tuple[float, bool] | None = None
         self.last_failure_log = 0.0
         self.alert_level = "normal"
         self.low_voltage_active = False
@@ -3795,9 +3796,7 @@ class Monitor:
             self.rotate_status_after_recovery(duration or 0.0)
             return
         key = self.status_message_key()
-        if not self.upsert_status_message(
-            channel_status_text(self), key, self.telegram.status_chat_id
-        ):
+        if not self.attempt_periodic_status(key):
             return
         latest_id = self.storage.get_meta(key)
         if (
@@ -3811,6 +3810,20 @@ class Monitor:
         self.last_sent_secondary = secondary
         self.last_telegram = time.monotonic()
         self.last_status_success = self.last_telegram
+
+    def attempt_periodic_status(self, key: str) -> bool:
+        """Measure render and upsert latency without changing delivery."""
+
+        started = time.monotonic()
+        accepted = False
+        try:
+            accepted = self.upsert_status_message(
+                channel_status_text(self), key, self.telegram.status_chat_id
+            )
+            return accepted
+        finally:
+            elapsed = max(0.0, time.monotonic() - started)
+            self.last_periodic_attempt = (elapsed, bool(accepted))
 
     def ensure_status_pinned(self, message_id: int) -> None:
         """Pin a channel status once; failures are non-fatal."""
@@ -7095,6 +7108,22 @@ def telegram_poll_success_age(monitor: Monitor) -> float | None:
     return None if last is None else max(0.0, time.monotonic() - last)
 
 
+def periodic_status_observation(monitor: Monitor) -> dict[str, object]:
+    """Report the configured cadence and last completed periodic attempt."""
+
+    cfg = monitor.cfg
+    attempt = monitor.last_periodic_attempt
+    return {
+        "adaptive_enabled": cfg.telegram_adaptive_status_enabled,
+        "min_edit_interval_seconds": cfg.telegram_min_edit_interval,
+        "configured_periodic_interval_seconds": cfg.telegram_interval,
+        "last_periodic_attempt_duration_seconds": (
+            None if attempt is None else attempt[0]
+        ),
+        "last_periodic_attempt_ok": None if attempt is None else attempt[1],
+    }
+
+
 def status_delivery_snapshot(monitor: Monitor) -> dict[str, object]:
     """Read pending flags without opening a writable database connection."""
 
@@ -7107,6 +7136,7 @@ def status_delivery_snapshot(monitor: Monitor) -> dict[str, object]:
         "text_pending": None,
         "reconciliation_required": None,
         "last_success_age_seconds": age,
+        **periodic_status_observation(monitor),
     }
     if not enabled:
         return result
@@ -7134,6 +7164,23 @@ def status_delivery_snapshot(monitor: Monitor) -> dict[str, object]:
     return result
 
 
+def periodic_status_metrics(state: dict[str, object]) -> list[str]:
+    """Export bounded numeric observations without any message identifiers."""
+
+    lines = []
+    for key in (
+        "adaptive_enabled",
+        "min_edit_interval_seconds",
+        "configured_periodic_interval_seconds",
+        "last_periodic_attempt_duration_seconds",
+        "last_periodic_attempt_ok",
+    ):
+        value = state[key]
+        metric = "NaN" if value is None else f"{float(value):.3f}"
+        lines.append(f"shelly_telegram_status_{key} {metric}")
+    return lines
+
+
 def status_delivery_metrics(monitor: Monitor) -> list[str]:
     """Expose unknown state as NaN; never export chat or message IDs."""
 
@@ -7146,7 +7193,7 @@ def status_delivery_metrics(monitor: Monitor) -> list[str]:
     age = state["last_success_age_seconds"]
     value = "NaN" if age is None else f"{age:.3f}"
     lines.append(f"shelly_telegram_status_success_age_seconds {value}")
-    return lines
+    return lines + periodic_status_metrics(state)
 
 
 def metrics_text(monitor: Monitor) -> str:
