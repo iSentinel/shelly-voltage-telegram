@@ -1,3 +1,17 @@
+## 2026-12-13 — durable event journal model
+
+- ab98f03 local 2820/2820 PASS; exact push CI 49085011078 and
+  PR CI 49085014249/49085014265 PASS. ESP32 8384da2 CI PASS.
+- Production v0.5.30-hw healthy, meter offline, ready 503,
+  no pending delivery at observation.
+- Add disposable SQLite journal model with stable ID, FIFO,
+  exact attempt settlement, retained completed identities and
+  interrupted-claim quarantine. Six tests; targeted 61/61 PASS,
+  quality PASS. Caller owns serialized transaction and commit.
+- NEXT: full regression/CI, atomic detector/event transaction,
+  durable receipt and retention/fault-injection contracts.
+  No production schema migration, runtime wiring or mutation.
+
 ## 2026-12-13 — bounded scheduler coordination
 
 - 4c55d7f local 2813/2813 PASS; exact push CI 49084186403 and

@@ -462,3 +462,29 @@ Continuous ordered work can starve periodic frames. Rate limits,
 fairness, durable restart recovery, event identity/deduplication and
 pre-send revalidation remain open. Seven new tests; targeted 55/55
 PASS and quality PASS. No changes to production publication.
+
+## Durable ordered event journal model
+
+The QA-only SQLite fixture schema retains stable caller-supplied
+event IDs and immutable payloads. FIFO claims carry a persisted
+attempt counter. Exact ID, attempt and payload must match a
+claimed row for settlement. Definite rejection returns the row to
+queued; unknown outcomes quarantine the head. Reopening a database
+with an outstanding claim does not allow another claim. The explicit
+fixture restart operation changes claimed to uncertain; no automatic
+replay or reconciliation is provided.
+
+The caller owns the explicit serialized write transaction and commit.
+A returned claim is not durable before commit and is not remote
+delivery evidence. Tests use disposable databases and BEGIN IMMEDIATE
+with synchronous FULL. Duplicate IDs with identical payloads are
+idempotent; conflicting payloads fail. New records may be retained
+behind an uncertain head within the capacity limit, but cannot be
+claimed. At most 32 unresolved and 128 total records, including
+completed identities, with 4096-byte payloads. The model intentionally
+has no tombstone pruning or uncertain-state reset.
+
+Six new tests; targeted 61/61 PASS, quality PASS after SQL line
+wrapping. No production schema migration or runtime wiring. Next:
+atomic event/detector persistence contract, durable receipt identity,
+retention policy and fault-injection qualification before integration.
