@@ -19,10 +19,11 @@ class WorkflowSecurityTests(unittest.TestCase):
         quality = (ROOT / "scripts" / "quality.sh").read_text(encoding="utf-8")
         self.assertIn("./scripts/quality.sh", workflow)
         self.assertIn('REQUIRED_RUFF_VERSION="0.14.2"', quality)
-        self.assertIn("ruff format --line-length 79 --check", quality)
-        self.assertIn(
-            "ruff check --line-length 79 --select E,F,I,UP,SIM", quality
-        )
+        self.assertIn("ruff format --check .", quality)
+        self.assertIn("ruff check .", quality)
+        config = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn("line-length = 79", config)
+        self.assertIn('select = ["E", "F", "I", "UP", "SIM"]', config)
         self.assertIn("scripts/check-quality.py", quality)
 
     def test_font_dependency_retries_fail_closed(self):

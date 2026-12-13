@@ -31,25 +31,29 @@ class RendererQualityCoverageTests(unittest.TestCase):
         included = {item.name for item in module.python_files(ROOT)}
         self.assertTrue(set(RENDERERS).issubset(included))
 
-    def test_ruff_format_and_lint_include_every_renderer(self):
-        """Check that both Ruff passes inspect the released renderers."""
+    def test_project_checker_includes_every_module(self):
+        """Check that no root, script or test module escapes the gate."""
+
+        path = ROOT / "scripts/check-quality.py"
+        spec = importlib.util.spec_from_file_location("quality_all", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        included = set(module.python_files(ROOT))
+        expected = set(ROOT.glob("*.py"))
+        expected |= set((ROOT / "scripts").glob("*.py"))
+        expected |= set((ROOT / "tests").glob("*.py"))
+        self.assertEqual(expected - included, set())
+
+    def test_ruff_format_and_lint_check_the_whole_tree(self):
+        """Check that both Ruff passes inspect the whole project."""
 
         source = (ROOT / "scripts/quality.sh").read_text(encoding="utf-8")
-        commands = (
+        checked = [
             line
             for line in source.splitlines()
             if line.startswith(("ruff format ", "ruff check "))
-        )
-        checked = list(commands)
-        self.assertEqual(len(checked), 2)
-        for command in checked:
-            with self.subTest(command=command.split()[1]):
-                missing = [
-                    filename
-                    for filename in RENDERERS
-                    if filename not in command.split()
-                ]
-                self.assertEqual(missing, [])
+        ]
+        self.assertEqual(checked, ["ruff format --check .", "ruff check ."])
 
 
 if __name__ == "__main__":
