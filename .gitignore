@@ -19,3 +19,6 @@ ROADMAP.md.pre-*
 
 # Local GitHub synchronization checkpoint
 .github-main-sha
+
+# Release file manifest; scripts/release.sh writes it into each archive
+/FILES.SHA256

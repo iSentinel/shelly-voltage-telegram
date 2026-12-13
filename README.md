@@ -36,7 +36,7 @@ Pro EM-50 and other single-phase models show `L`; Pro 3EM shows `L1/L2/L3`.
 See [usage and compatibility / справка](docs/TELEGRAM_MENU.md).
 The private administrator **Updates** menu checks GitHub Releases without
 installing automatically; see [safe updates](docs/UPDATES.md).
-Source release version: `0.5.23-hw`. Verify published assets and signatures at [GitHub Releases](https://github.com/iSentinel/shelly-voltage-telegram/releases). Last verified physical production runtime: `0.5.22-hw`; source publication is not installation.
+Current release: see [GitHub Releases](https://github.com/iSentinel/shelly-voltage-telegram/releases) and [CHANGELOG](CHANGELOG.md). Publishing a release does not install it anywhere.
 
 ## Overview
 
@@ -53,15 +53,9 @@ The project is intentionally **monitor-only**: it does not switch relays, change
 
 ## Status
 
-- Current source release version: **`0.5.23-hw`** (deployment is separately verified).
-- Current release: **0.5.23-hw** (source version marker only; signed artifact publication must be verified at [GitHub Releases](https://github.com/iSentinel/shelly-voltage-telegram/releases) with source SHA256 and immutable Cosign identity).
-- Production field-test runtime: **0.5.22-hw**, installed on the physical Shelly Pro EM-50; the last fully hardware-accepted electrical-transition checkpoint remains `0.5.6-hw`.
-- Hardware-accepted live checkpoint: **0.5.6-hw**
-- Release `0.5.9-hw` adds the 15-minute stable-recovery status rotation on top of the event summaries, RU/UA/EN UI, diagnostics, and unstable-grid indication from `0.5.8-hw`.
-- Candidate `0.5.10-hw` extends the read-only recovery acceptance CLI so a natural 15-minute stable-recovery rotation can be verified without controlling Shelly or writing to the live database.
-- `0.5.11-hw` replaces the oversized `/settings` keyboard with five compact sections and focused subpages. Existing callback actions remain compatible; reset now requires confirmation. Live promotion, exact-main parity, restart continuity and SQLite/Telegram continuity passed.
+- Current release: **0.5.30-hw** ([release notes](docs/release-notes-0.5.30-hw.md), [CHANGELOG](CHANGELOG.md)). Verify the signed assets at [GitHub Releases](https://github.com/iSentinel/shelly-voltage-telegram/releases).
+- Hardware-accepted live checkpoint: **0.5.6-hw**. This is the last version whose real outage and recovery transitions were accepted on the physical Shelly Pro EM-50. It is stored in `LIVE_VERSION`. A newer release may already run in production before it becomes the new checkpoint.
 - A Telegram Mini App is planned as an optional settings frontend after a public HTTPS endpoint is available; the compact inline menu remains the no-extra-infrastructure fallback.
-- It also migrates a persisted pre-`0.5.9-hw` recovery event into the stability timer so an old recovery banner cannot remain indefinitely after an upgrade.
 - Shelly Pro 3EM / Pro 3EM-3CT63 support is implemented and software-tested; physical three-phase validation follows after device installation.
 
 ## Supported devices
@@ -131,8 +125,8 @@ sudo ./scripts/configure.sh
 
 ## Telegram commands
 
-The following commands are in the **source candidate**. Not all
-commands are available in the currently published `0.5.14-hw` image.
+The following commands are in the current source. Check the
+[CHANGELOG](CHANGELOG.md) to see which release added a command.
 
 ```text
 /start       /help         /voltage      /status
@@ -151,7 +145,7 @@ validated production release before use.
 ## Container image
 
 ```bash
-docker pull ghcr.io/isentinel/shelly-voltage-telegram:v0.5.15-hw
+docker pull ghcr.io/isentinel/shelly-voltage-telegram:v0.5.30-hw
 ```
 
 Published for `linux/amd64` and `linux/arm64` with SBOM/provenance metadata.

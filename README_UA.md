@@ -34,7 +34,7 @@
 `/start` opens the bot menu. Status includes voltage and active settings.
 Pro EM-50 and other single-phase models show `L`; Pro 3EM shows `L1/L2/L3`.
 See [usage and compatibility / справка](docs/TELEGRAM_MENU.md).
-Версія джерел релізу: `0.5.23-hw`. Підписані артефакти перевіряйте в [GitHub Releases](https://github.com/iSentinel/shelly-voltage-telegram/releases); остання перевірена production-версія: `0.5.22-hw`. Публікація не означає встановлення.
+Поточний реліз: див. [GitHub Releases](https://github.com/iSentinel/shelly-voltage-telegram/releases) і [CHANGELOG](CHANGELOG.md). Публікація релізу не означає його встановлення.
 
 ## Що робить проєкт
 
@@ -55,14 +55,9 @@ See [usage and compatibility / справка](docs/TELEGRAM_MENU.md).
 
 ## Статус проєкту
 
-- Поточна версія джерел релізу: **`0.5.23-hw`** (встановлення окремо).
-- Підписаний реліз: перевіряйте [GitHub Releases](https://github.com/iSentinel/shelly-voltage-telegram/releases) і незмінний підпис Cosign.
-- Тестова production-інсталяція використовує **`0.5.22-hw`** із фізичним Shelly Pro EM-50; останнім повністю апаратно підтвердженим checkpoint залишається `0.5.6-hw`.
-- Апаратно підтверджений live checkpoint: **`0.5.6-hw`**.
-- Candidate `0.5.9-hw` після 15 хвилин стабільного відновлення беззвучно замінює recovery-повідомлення новим актуальним статусом.
-- Candidate `0.5.10-hw` додає read-only польову перевірку природної 15-хвилинної ротації статусу після відновлення.
-- `0.5.11-hw` замінює велике `/settings` на п’ять компактних розділів з окремими екранами та підтвердженням скидання; Mini App заплановано після появи HTTPS.
-- Також відновлюється відсутній 15-хвилинний timer для збереженої legacy recovery-події після оновлення.
+- Поточний реліз: **`0.5.30-hw`** ([нотатки до релізу](docs/release-notes-0.5.30-hw.md), [CHANGELOG](CHANGELOG.md)). Підписані артефакти перевіряйте в [GitHub Releases](https://github.com/iSentinel/shelly-voltage-telegram/releases).
+- Апаратно підтверджений live checkpoint: **`0.5.6-hw`**. Це остання версія, у якої реальні відключення та відновлення прийняті на фізичному Shelly Pro EM-50 (файл `LIVE_VERSION`). Новіший реліз може вже працювати в production, поки не стане новим checkpoint.
+- Mini App заплановано після появи HTTPS.
 - Підтримка Shelly Pro 3EM / Pro 3EM-3CT63 реалізована та перевірена програмно; фізична трифазна перевірка буде виконана після встановлення пристрою.
 
 ## Підтримувані Shelly
@@ -287,7 +282,7 @@ JSON-звіти recovery verification і promotion не виводять deploym
 ## Docker image
 
 ```bash
-docker pull ghcr.io/isentinel/shelly-voltage-telegram:v0.5.9-hw
+docker pull ghcr.io/isentinel/shelly-voltage-telegram:v0.5.30-hw
 ```
 
 Образ випускається для `linux/amd64` і `linux/arm64` із SBOM та provenance metadata. Versioned GHCR-образи підписуються keyless-підписом Sigstore Cosign.

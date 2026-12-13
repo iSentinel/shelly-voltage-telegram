@@ -46,9 +46,8 @@ class MetadataConsistencyTests(unittest.TestCase):
                 notes.read_text().splitlines()[0], f"# {release_version}"
             )
             self.assertIn("/shelly-voltage-telegram/releases", readme)
-        else:
-            self.assertIn(f"Current release: **{release_version}**", readme)
-            self.assertIn(f"## {release_version} -", changelog)
+        self.assertIn(f"Current release: **{release_version}**", readme)
+        self.assertIn(f"## {release_version} -", changelog)
         if version != release_version:
             self.assertIn(f"Current software candidate: **{version}**", readme)
             self.assertIn(f"## {version} -", changelog)
@@ -56,6 +55,15 @@ class MetadataConsistencyTests(unittest.TestCase):
             f"Hardware-accepted live checkpoint: **{live_version}**", readme
         )
         self.assertIn(f"Checkpoint: `{live_version}`", hardware)
+
+    def test_translated_readmes_show_current_versions(self):
+        """Keep every README language on the same release numbers."""
+        release_version = (ROOT / "RELEASE_VERSION").read_text().strip()
+        live_version = (ROOT / "LIVE_VERSION").read_text().strip()
+        for name in ("README_EN.md", "README_RU.md", "README_UA.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn(f"`{release_version}`", text, name)
+            self.assertIn(f"`{live_version}`", text, name)
 
     def test_changelog_versions_are_unique_and_descending(self):
         """Keep release history ordered and free of duplicate versions."""
