@@ -1,3 +1,24 @@
+## 2026-12-13 — offline episode range qualification
+
+- d5f3673 local regression 2791/2791 PASS; exact push CI 49064509653
+  and both PR CI 49064514054/49064513806 PASS.
+- ESP32 50b8c6a exact CI 49064339202 PASS.
+- Gateway read-only status job remained queued. Current production and
+  local repository state not requalified in this increment.
+- QA-only scripts/episode_snapshot_model.py and disposable SQLite tests
+  add validated finalized episode bounds, transition ordering, abnormal
+  duration and phase-scoped aggregate projection through a supplied
+  query-only transaction. Five independent local host tests PASS.
+  Full project quality gate, runtime integration and CI remain pending.
+- Independent ESP32 prototype: 24-byte versioned little-endian history
+  record with CRC32, strict host test against minimal type fixture PASS.
+  No ESP32 source write, full target qualification or SD I/O in this
+  increment. Prior blocked changes not repeated.
+- NEXT: qualify exact-head CI, reconcile Gateway workspace, integrate
+  validated episode projection into the existing fenced snapshot, and
+  qualify journal format with actual ESP32 source and truncated-tail
+  recovery. No production mutation, tag, merge or flash.
+
 ## 2026-12-13 — persisted event context capture
 
 - 04a6842 local regression 2789/2789 PASS; exact push CI 49020597887
