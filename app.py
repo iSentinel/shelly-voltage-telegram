@@ -329,7 +329,10 @@ def monitoring_core_settings(poll: float) -> dict[str, object]:
             os.getenv("DATABASE_PATH", "/data/voltage.sqlite3")
         ),
         "timezone": os.getenv("TIMEZONE", "Europe/Kyiv"),
-        "health_host": os.getenv("HEALTH_HOST", "0.0.0.0"),
+        # Local-only by default: /dashboard and /metrics have no login.
+        # compose.yaml sets 0.0.0.0 inside the container and publishes
+        # the port on 127.0.0.1 of the host.
+        "health_host": os.getenv("HEALTH_HOST", "127.0.0.1"),
         "health_port": int(os.getenv("HEALTH_PORT", "8080")),
         "stale_after": float(
             os.getenv("STALE_AFTER_SEC", str(max(45, poll * 3)))
