@@ -87,6 +87,14 @@ class MetadataConsistencyTests(unittest.TestCase):
             self.assertIsNone(private_ipv4.search(text), name)
             self.assertIsNone(mac.search(text), name)
 
+    def test_docs_folder_omits_real_private_addresses(self):
+        """Only the 192.168.1.x example range may appear in docs/."""
+        private_ipv4 = re.compile(r"\b192\.168\.(\d{1,3})\.\d{1,3}\b")
+        for path in sorted((ROOT / "docs").rglob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            for match in private_ipv4.finditer(text):
+                self.assertEqual(match.group(1), "1", f"{path}: {match[0]}")
+
     def test_private_env_backups_are_excluded(self):
         """Never read sensitive local configuration backup files."""
 

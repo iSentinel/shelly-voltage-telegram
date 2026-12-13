@@ -87,7 +87,7 @@ rollback_authorized=false, production_modified=false.
 5. Obtain separate exact-head Owner Approval for any production
    configuration/restart and public Telegram changes.
 
-The new Pro3EM-3CT63 at 192.168.131.176 has since passed owner-approved
+The new Pro3EM-3CT63 has since passed owner-approved
 physical acceptance and is in production. Issue #425 is complete;
 this boot-owner gate still applies to all three phases.
 
