@@ -999,7 +999,11 @@ def bridge_unit(previous: bytes, helper: Path) -> bytes:
     if hooks not in ([], [legacy_recovery]):
         raise ValueError("the current systemd startup hook is unrecognized")
     replacement = dict(
-        zip(commands, startup_pair(f"/bin/bash {helper} --guarded-start"))
+        zip(
+            commands,
+            startup_pair(f"/bin/bash {helper} --guarded-start"),
+            strict=True,
+        )
     )
     return (
         "\n".join(

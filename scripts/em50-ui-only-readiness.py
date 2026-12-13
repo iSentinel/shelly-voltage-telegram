@@ -61,7 +61,7 @@ def resolved_service(candidate: Path, runtime: Path) -> dict:
         "json",
     ]
     result = subprocess.run(
-        command, capture_output=True, text=True, timeout=20
+        command, capture_output=True, text=True, timeout=20, check=False
     )
     if result.returncode != 0 or len(result.stdout) > 1024 * 1024:
         raise ValueError("effective candidate Compose could not be resolved")
