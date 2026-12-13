@@ -1,3 +1,17 @@
+## 2026-12-13 — atomic event capture fixture
+
+- 51392bc local 2826/2826 PASS; exact push CI 49086548848 and
+  PR CI 49086553511/49086553519 PASS. ESP32 8a891c2 CI PASS.
+- Production healthy, meter offline, ready 503, no pending at observation.
+- Couple fixture detector state and durable journal admission in
+  one transaction with savepoint rollback, replay protection and
+  bounded serialization. Abrupt process exit before/after commit
+  verified on disposable SQLite. Five tests; targeted 66/66 PASS,
+  quality PASS.
+- NEXT: full regression/CI, interrupted claim and settlement tests,
+  durable receipt identity and retention policy. No runtime wiring
+  or production schema mutation.
+
 ## 2026-12-13 — durable event journal model
 
 - ab98f03 local 2820/2820 PASS; exact push CI 49085011078 and

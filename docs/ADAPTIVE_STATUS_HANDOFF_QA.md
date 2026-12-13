@@ -488,3 +488,23 @@ Six new tests; targeted 61/61 PASS, quality PASS after SQL line
 wrapping. No production schema migration or runtime wiring. Next:
 atomic event/detector persistence contract, durable receipt identity,
 retention policy and fault-injection qualification before integration.
+
+## Atomic event capture and detector fixture
+
+The independent QA capture model stores an immutable combined
+phase/event/detector payload with a stable journal ID and updates
+the fixture detector in the same caller-owned write transaction.
+A savepoint rolls back admission if the detector update fails.
+Identical replay does not rewind the detector; conflicting replay
+fails. Capacity refusal leaves the detector unchanged. Input size
+is bounded before hexadecimal serialization and the journal retains
+its 4096-byte serialized payload bound.
+
+Five tests cover replay, backpressure, detector failure, size bounds,
+and abrupt child process exit before and after commit. The latter
+uses disposable SQLite files and synchronous FULL. Both tables are
+absent of rows before commit and contain the committed pair after
+commit; quick_check passes. This is process-exit evidence, not
+physical power-loss qualification. Targeted 66/66 PASS, quality PASS.
+No production schema change, transport or runtime integration.
+Next: claim/settlement crash fixtures, durable receipts and retention.
