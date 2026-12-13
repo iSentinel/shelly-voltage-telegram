@@ -44,7 +44,7 @@ class YasnoRefreshServiceTests(unittest.TestCase):
     def test_docs_include_dry_run_rollback_and_release_gates(self):
         """Do not publish installer steps without a rollback guide."""
 
-        text = (ROOT / "docs/YASNO_REFRESH_RELEASE_QA.md").read_text(
+        text = (ROOT / "docs/qa/YASNO_REFRESH_RELEASE_QA.md").read_text(
             encoding="utf-8"
         )
         for required in (

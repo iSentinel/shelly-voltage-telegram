@@ -67,7 +67,7 @@ For a current event within the verification window, use
 recovery. Run `scripts/connection-recovery-window.py` after 15 minutes,
 and separately use `stable-baseline` / `stable-verify` for an authentic
 normal-voltage transition, as documented in
-[TELEGRAM_STATUS_IDENTITY_AUDIT.md](TELEGRAM_STATUS_IDENTITY_AUDIT.md).
+[TELEGRAM_STATUS_IDENTITY_AUDIT.md](../TELEGRAM_STATUS_IDENTITY_AUDIT.md).
 
 **Important:** `connection-recovery-window.py` can return exit code
 `0` while JSON `status=pending`. Only JSON `status=pass` accepts a

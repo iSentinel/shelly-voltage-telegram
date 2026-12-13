@@ -195,9 +195,9 @@ class PrivateTelegramAcceptanceTests(unittest.TestCase):
     def test_docs_keep_private_stdin_and_explicit_confirmation(self):
         """The documented live path must never require token exporting."""
 
-        doc = (ROOT / "docs/EM50_PRIVATE_TELEGRAM_ACCEPTANCE_QA.md").read_text(
-            encoding="utf-8"
-        )
+        doc = (
+            ROOT / "docs/qa/EM50_PRIVATE_TELEGRAM_ACCEPTANCE_QA.md"
+        ).read_text(encoding="utf-8")
         for requirement in (
             "docker exec -i shelly-voltage-bot",
             "python3 - --check",

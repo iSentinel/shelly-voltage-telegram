@@ -1,7 +1,7 @@
 # YASNO-aware private Telegram preview — opt-in QA
 
 The independent direct YASNO schedule adapter is available at
-`yasno_schedule.py` (see `docs/YASNO_KYIV_PROVIDER_QA.md`).
+`yasno_schedule.py` (see `docs/qa/YASNO_KYIV_PROVIDER_QA.md`).
 This QA stage allows the administrator-only `/widget_preview`
 formatter to use a bounded local copy of the YASNO JSON for
 region 25 / DSO 902, group 10.1.

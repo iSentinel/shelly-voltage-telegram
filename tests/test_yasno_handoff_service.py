@@ -65,7 +65,7 @@ class YasnoHandoffServiceTests(unittest.TestCase):
         """User-visible release gates cannot disappear from setup docs."""
 
         text = (
-            (ROOT / "docs/YASNO_SECURE_HANDOFF_QA.md")
+            (ROOT / "docs/qa/YASNO_SECURE_HANDOFF_QA.md")
             .read_text(encoding="utf-8")
             .casefold()
         )
