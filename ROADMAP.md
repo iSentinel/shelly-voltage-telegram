@@ -1,3 +1,15 @@
+## 2026-12-13 — claim/settlement crash matrix
+
+- 9a7a0be local 2831/2831 PASS; exact push CI 49087667070 and
+  PR CI 49087672418/49087672413 PASS. ESP32 43d63f8 CI PASS.
+- Production v0.5.30-hw healthy, Shelly online, ready 200,
+  no pending delivery at observation.
+- Add sixteen disposable SQLite child-exit cases covering claim
+  and settlement before/after commit, DELETE/WAL and restart
+  quarantine. Two tests; targeted 68/68 PASS, quality PASS.
+- NEXT: full regression/CI; durable receipt identity and bounded
+  retention contract. No runtime wiring or production mutation.
+
 ## 2026-12-13 — atomic event capture fixture
 
 - 51392bc local 2826/2826 PASS; exact push CI 49086548848 and

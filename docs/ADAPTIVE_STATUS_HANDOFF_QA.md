@@ -508,3 +508,20 @@ commit; quick_check passes. This is process-exit evidence, not
 physical power-loss qualification. Targeted 66/66 PASS, quality PASS.
 No production schema change, transport or runtime integration.
 Next: claim/settlement crash fixtures, durable receipts and retention.
+
+## Claim and settlement process-exit matrix
+
+Two additional test methods cover sixteen independent disposable
+SQLite process-exit cases in DELETE and WAL journal modes, with
+synchronous FULL. The child exits abruptly before or after commit
+of a claim or settlement (confirmed, definitely rejected, unknown).
+The parent checks quick_check, exact persisted head/attempt and the
+untouched FIFO successor, then verifies restart quarantine and the
+next admissible claim. Committed confirmation advances the queue;
+uncommitted settlement leaves the existing claim unresolved.
+
+Targeted 68/68 PASS and quality PASS. No runtime changes, transport,
+actual remote receipt or physical power-loss qualification. The
+fixture's synthetic accepted flag is not evidence of Telegram
+delivery. Next: durable receipt identity, bounded retention and
+integration with the existing exact send-intent transaction.
