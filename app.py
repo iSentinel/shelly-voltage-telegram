@@ -1287,22 +1287,31 @@ class ShellyClient:
         self.user = cfg.shelly_user if user is None else user
         self.password = cfg.shelly_password if password is None else password
         self.session = requests.Session()
+        # Keep one Digest object for the client's whole life. It remembers
+        # the nonce from the last challenge, so later requests are signed
+        # at once instead of first getting a 401 reply and repeating.
+        self.digest_auth = (
+            HTTPDigestAuth(self.user, self.password) if self.password else None
+        )
 
     def auth(self) -> HTTPDigestAuth | None:
         """Return Shelly Digest auth only when a password is configured."""
 
-        if not self.password:
-            return None
-        return HTTPDigestAuth(self.user, self.password)
+        return self.digest_auth
 
-    def rpc(self, method: str, params: dict | None = None) -> dict:
-        """Call one read-only Shelly RPC endpoint."""
+    def base_url(self) -> str:
+        """Return the Shelly address with an explicit http:// scheme."""
 
         host = self.host.rstrip("/")
         if not host.startswith(("http://", "https://")):
             host = f"http://{host}"
+        return host
+
+    def rpc(self, method: str, params: dict | None = None) -> dict:
+        """Call one read-only Shelly RPC endpoint."""
+
         response = self.session.get(
-            f"{host}/rpc/{method}",
+            f"{self.base_url()}/rpc/{method}",
             params=params,
             auth=self.auth(),
             timeout=self.cfg.shelly_timeout,
@@ -1328,19 +1337,8 @@ class ShellyClient:
     def read(self) -> tuple[float, float, float]:
         """Read voltage/frequency and return RPC latency in milliseconds."""
 
-        host = self.host.rstrip("/")
-        if not host.startswith(("http://", "https://")):
-            host = f"http://{host}"
-        url = f"{host}/rpc/EM1.GetStatus"
         started = time.perf_counter()
-        response = self.session.get(
-            url,
-            params={"id": self.em1_id},
-            auth=self.auth(),
-            timeout=self.cfg.shelly_timeout,
-        )
-        response.raise_for_status()
-        payload = response.json()
+        payload = self.rpc("EM1.GetStatus", {"id": self.em1_id})
         faults = em_status_errors(payload)
         if faults:
             raise RuntimeError(
