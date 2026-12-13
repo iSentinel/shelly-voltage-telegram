@@ -228,3 +228,36 @@ def project_episode(db: sqlite3.Connection, raw, now, phases):
         (phase, start, end),
     ).fetchone()
     return EpisodeRange(phase, start, end, count, abnormal, *row)
+
+
+def stored_event_identity(raw, now, phases):
+    """Validate persisted event identity without interpreting delivery."""
+    if not isinstance(raw, str) or not finite_number(now) or now <= 0:
+        return None
+    event = load_json_object(raw)
+    if event is None:
+        return None
+    kind = event.get("kind")
+    phase = event.get("phase", "L1")
+    voltage = event.get("voltage")
+    frequency = event.get("frequency")
+    stamp = event.get("timestamp")
+    if not isinstance(kind, str) or kind not in ABNORMAL_KINDS | {"recovered"}:
+        return None
+    if not isinstance(phase, str) or phase not in phases:
+        return None
+    if not all(finite_number(v) for v in (voltage, frequency, stamp)):
+        return None
+    if not 0 <= voltage <= 400 or not 0 <= frequency <= 100:
+        return None
+    if not 0 < stamp <= now:
+        return None
+    return kind, voltage, frequency, stamp, phase
+
+
+def event_context_matches(raw, live, now, phases):
+    """Compare observed identities, not a synchronization guarantee."""
+    if raw is None:
+        return live is None
+    identity = stored_event_identity(raw, now, phases)
+    return identity is not None and identity == live

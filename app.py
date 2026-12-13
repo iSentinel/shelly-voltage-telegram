@@ -42,6 +42,7 @@ from dtek_schedule import format_schedule
 from notification_features import (
     EpisodeRange,
     abnormal_seconds,
+    event_context_matches,
     instability_count,
     load_history,
     load_json_object,
@@ -2536,6 +2537,7 @@ class StatusRenderInputs:
     voltage_limits: tuple[float, float, float, float]
     widget_payload: str
     history: StatusHistorySnapshot
+    event_context_consistent: bool
 
 
 def capture_status_render_inputs(monitor: Monitor) -> StatusRenderInputs:
@@ -2555,7 +2557,12 @@ def capture_status_render_inputs(monitor: Monitor) -> StatusRenderInputs:
             monitor.critical_high,
         )
         labels = tuple(monitor.phase_label(phase) for phase in phases)
+        before = monitor.last_voltage_event
         history = monitor.storage.status_history_snapshot(clock, phases)
+        after = monitor.last_voltage_event
+        consistent = before == after and event_context_matches(
+            history.events.event_json, before, clock, phases
+        )
     forecast = cached_yasno_preview_args(clock) or {}
     payload = widget_public_data(
         snapshots.pop("L1"),
@@ -2567,7 +2574,7 @@ def capture_status_render_inputs(monitor: Monitor) -> StatusRenderInputs:
         **forecast,
     )
     return StatusRenderInputs(
-        clock, language, labels, max_age, limits, payload, history
+        clock, language, labels, max_age, limits, payload, history, consistent
     )
 
 

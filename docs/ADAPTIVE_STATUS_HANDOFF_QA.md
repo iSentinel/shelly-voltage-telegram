@@ -375,3 +375,19 @@ after subsequent writes and invalid metadata handling. Targeted
 unchanged. Persisted episode validation is not proof of current event
 state or a delivery receipt. The destination context and single-owner
 event/runtime contract remain open.
+
+## Observed live/persisted event coherence
+
+The non-integrated StatusRenderInputs now reports whether the observed
+in-memory event identity before and after the history read agrees with
+the validated persisted event. Missing events agree only when both are
+absent. Malformed, future, out-of-scope and invalid numeric stored
+identities cannot qualify. Three tests cover matching/missing state,
+observed changes during capture and malformed/future events.
+
+The flag is diagnostic only. It does not detect all interleavings
+(including ABA), establish consistency after capture, validate an
+entire episode or authorize delivery. Existing recovery/event paths
+can mutate outside the configuration lock. Do not use this flag as a
+publication gate by itself. No live renderer or mutation changes.
+Targeted 26/26 PASS; quality PASS.

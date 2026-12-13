@@ -1,3 +1,17 @@
+## 2026-12-13 — observed event coherence
+
+- abb59de full isolated regression 2798/2798 PASS; push CI
+  49066595502 and both PR CI 49066600032/49066600024 PASS.
+- ESP32 f0ddfc8 exact CI 49066424998 PASS.
+- Production v0.5.30-hw healthy, meter offline again, ready 503;
+  Telegram delivery functional and pending flags absent.
+- Add diagnostic live/persisted event identity comparison to measured
+  history capture. Three tests; targeted 26/26 PASS; quality PASS.
+  Not a synchronization guarantee or delivery authorization.
+- NEXT: full regression and CI; destination context and complete
+  mutation ownership. Independent bounded journal streaming QA on ESP32.
+  No runtime wiring or production mutation.
+
 ## 2026-12-13 — integrated episode range capture
 
 - Corrected 3425300 push CI PASS; local sync and quality PASS,

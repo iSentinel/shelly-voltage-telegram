@@ -187,3 +187,53 @@ class StatusRenderInputsTests(unittest.TestCase):
 
             with patch.object(APP, "cached_yasno_preview_args", forecast):
                 self.capture(monitor)
+
+    def test_event_context_reports_mismatch_and_missing_identity(self):
+        monitor = self.make_monitor()
+        self.assertTrue(self.capture(monitor).event_context_consistent)
+        monitor.last_voltage_event = ("warning_low", 200.0, 50.0, NOW, "L2")
+        self.assertFalse(self.capture(monitor).event_context_consistent)
+        event = dict(
+            zip(
+                ("kind", "voltage", "frequency", "timestamp", "phase"),
+                monitor.last_voltage_event,
+            )
+        )
+        monitor.storage.set_meta("last_voltage_event", json.dumps(event))
+        frame = self.capture(monitor)
+        self.assertTrue(frame.event_context_consistent)
+        monitor.last_voltage_event = None
+        self.assertFalse(self.capture(monitor).event_context_consistent)
+        self.assertTrue(frame.event_context_consistent)
+
+    def test_event_context_detects_observed_change_during_capture(self):
+        monitor = self.make_monitor()
+        original = monitor.storage.status_history_snapshot
+
+        def read(now, phases):
+            result = original(now, phases)
+            monitor.last_voltage_event = ("warning_low", 200, 50, NOW, "L2")
+            return result
+
+        with patch.object(monitor.storage, "status_history_snapshot", read):
+            self.assertFalse(self.capture(monitor).event_context_consistent)
+
+    def test_malformed_or_future_persisted_event_never_matches(self):
+        monitor = self.make_monitor()
+        for raw in ("{", "{}", "null", '{"kind":"warning_low"}'):
+            monitor.storage.set_meta("last_voltage_event", raw)
+            self.assertFalse(self.capture(monitor).event_context_consistent)
+        monitor.last_voltage_event = ("recovered", 230, 50, NOW + 1, "L2")
+        monitor.storage.set_meta(
+            "last_voltage_event",
+            json.dumps(
+                {
+                    "kind": "recovered",
+                    "voltage": 230,
+                    "frequency": 50,
+                    "timestamp": NOW + 1,
+                    "phase": "L2",
+                }
+            ),
+        )
+        self.assertFalse(self.capture(monitor).event_context_consistent)
