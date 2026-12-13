@@ -6,7 +6,7 @@ import unittest
 from contextlib import closing
 from dataclasses import FrozenInstanceError
 
-from scripts.episode_snapshot_model import episode_interval, project_episode
+from notification_features import episode_interval, project_episode
 
 
 def episode():

@@ -1,5 +1,6 @@
 """Offline SQLite history snapshot contracts for deferred status rendering."""
 
+import json
 import tempfile
 import unittest
 from dataclasses import FrozenInstanceError
@@ -109,3 +110,41 @@ class StatusHistorySnapshotTests(unittest.TestCase):
         self.storage.delete_meta("voltage_episode")
         frame = self.storage.status_history_snapshot(NOW, PHASES)
         self.assertIsNone(frame.events.episode_json)
+
+    def test_finalized_episode_uses_same_phase_history_transaction(self):
+        start, end = NOW - 100, NOW - 20
+        episode = {
+            "phase": "L2",
+            "start_at": start,
+            "last_at": end,
+            "finalized_at": end,
+            "transitions": [
+                {"at": start, "kind": "warning_low", "voltage": 200},
+                {"at": end, "kind": "recovered", "voltage": 230},
+            ],
+        }
+        self.storage.set_meta("voltage_episode", json.dumps(episode))
+        for ts, voltage, phase in (
+            (start - 1, 180, "L2"),
+            (start, 200, "L2"),
+            (end, 230, "L2"),
+            (end + 1, 250, "L2"),
+            (start, 400, "L1"),
+        ):
+            self.storage.add(ts, voltage, 50, phase)
+        frame = self.storage.status_history_snapshot(NOW, PHASES)
+        row = frame.episode_range
+        self.assertEqual((row.phase, row.start, row.end), ("L2", start, end))
+        self.assertEqual((row.count, row.average), (2, 215))
+        self.assertEqual(row.abnormal_seconds, 80)
+        self.assertEqual(frame.phases[1].count, 4)
+        self.storage.add(start + 1, 210, 50, "L2")
+        self.assertEqual(frame.episode_range.count, 2)
+        new = self.storage.status_history_snapshot(NOW, PHASES)
+        self.assertEqual(new.episode_range.count, 3)
+
+    def test_invalid_episode_stays_raw_without_projected_statistics(self):
+        self.storage.set_meta("voltage_episode", '{"start_at":100}')
+        frame = self.storage.status_history_snapshot(NOW, PHASES)
+        self.assertEqual(frame.events.episode_json, '{"start_at":100}')
+        self.assertIsNone(frame.episode_range)

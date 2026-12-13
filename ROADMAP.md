@@ -1,3 +1,15 @@
+## 2026-12-13 — integrated episode range capture
+
+- Corrected 3425300 push CI PASS; local sync and quality PASS,
+  targeted 18/18 PASS. Existing production healthy and meter online.
+- Move validated episode range projection into packaged notification
+  helpers and use it in the existing fenced history transaction.
+  Remove duplicate QA-only implementation. Two new integration tests;
+  targeted 23/23 PASS, quality PASS.
+- NEXT: full isolated regression, exact-head CI, live event coherence
+  and destination context. No live renderer or publisher changes.
+- Independent ESP32 journal record/prefix tests in parallel.
+
 ## 2026-12-13 — offline episode range qualification
 
 - d5f3673 local regression 2791/2791 PASS; exact push CI 49064509653

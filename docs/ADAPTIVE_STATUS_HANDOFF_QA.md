@@ -358,3 +358,20 @@ ownership still require a separate coherent runtime contract.
 Two additional disposable database tests verify detached event
 metadata and fence release after oversized UTF-8 context rejection.
 Targeted 28/28 PASS and quality PASS. No runtime wiring.
+
+## Validated finalized episode range in history snapshot
+
+The previously standalone episode projection now lives in the existing
+packaged notification_features module. The temporary scripts copy was
+removed rather than introducing a second implementation. The existing
+history snapshot captures its immutable result using the same fenced
+query-only transaction and capture clock as the phase history and
+persisted event metadata. Invalid or incomplete metadata retains its
+raw representation but produces no projected episode statistics.
+
+Two integration tests verify phase/range isolation, immutable counts
+after subsequent writes and invalid metadata handling. Targeted
+23/23 PASS and quality PASS. The live rendering and publisher remain
+unchanged. Persisted episode validation is not proof of current event
+state or a delivery receipt. The destination context and single-owner
+event/runtime contract remain open.

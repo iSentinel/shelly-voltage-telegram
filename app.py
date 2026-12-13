@@ -40,11 +40,13 @@ from advanced_features import (
 from apartment_phases import ApartmentRegistry, apartment_command
 from dtek_schedule import format_schedule
 from notification_features import (
+    EpisodeRange,
     abnormal_seconds,
     instability_count,
     load_history,
     load_json_object,
     new_episode,
+    project_episode,
     update_episode,
     update_history,
 )
@@ -579,6 +581,7 @@ class StatusHistorySnapshot:
     captured_at: float
     phases: tuple[PhaseHistorySnapshot, ...]
     events: PersistedEventContext
+    episode_range: EpisodeRange | None
 
 
 class Storage:
@@ -996,7 +999,8 @@ class Storage:
                 for phase in phases
             )
             events = self.persisted_event_context(db)
-        return StatusHistorySnapshot(now, result, events)
+            episode = project_episode(db, events.episode_json, now, phases)
+        return StatusHistorySnapshot(now, result, events, episode)
 
     @staticmethod
     def persisted_event_context(
