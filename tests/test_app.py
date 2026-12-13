@@ -7,8 +7,10 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import unittest
 from contextlib import closing
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -102,6 +104,25 @@ class ShellyClientTests(unittest.TestCase):
         call = protected.session.get.call_args
         self.assertNotIn("secret-marker", call.args[0])
         self.assertIsInstance(call.kwargs["auth"], APP.HTTPDigestAuth)
+
+    def test_digest_challenge_is_reused_between_reads(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), DigestShellyHandler)
+        server.challenges = 0
+        server.signed = 0
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        host = f"127.0.0.1:{server.server_address[1]}"
+        client = APP.ShellyClient(
+            config(shelly_host=host, shelly_password="secret-marker")
+        )
+        client.session.trust_env = False  # Ignore proxy settings.
+        for _ in range(3):
+            self.assertEqual(client.read()[:2], (229.9, 50.0))
+        # One 401 challenge for the first read only, then signed requests.
+        self.assertEqual(server.challenges, 1)
+        self.assertEqual(server.signed, 3)
 
     def test_single_phase_model_rpc_mapping(self):
         mapping = {
@@ -3261,3 +3282,32 @@ class OutageInterpretationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DigestShellyHandler(BaseHTTPRequestHandler):
+    """Tiny local Shelly stand-in that asks for Digest authorization."""
+
+    def do_GET(self):
+        """Challenge unsigned requests and answer signed ones."""
+
+        if not self.headers.get("Authorization", "").startswith("Digest "):
+            self.server.challenges += 1
+            self.send_response(401)
+            self.send_header(
+                "WWW-Authenticate",
+                'Digest realm="shelly", nonce="abc123", algorithm=SHA-256, '
+                'qop="auth"',
+            )
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        self.server.signed += 1
+        body = json.dumps({"voltage": 229.9, "freq": 50.0}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        """Keep test output quiet."""
