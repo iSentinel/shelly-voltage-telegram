@@ -1,3 +1,16 @@
+## 2026-12-13 — exclusive operation ownership model
+
+- cf6a1c5 local 2808/2808 PASS; exact push CI 49082963656 and
+  PR CI 49082968822/49082968820 PASS. ESP32 7bcd827 CI PASS.
+- Production healthy, meter offline, ready 503, no pending delivery
+  at observation.
+- Add offline exclusive owner model covering periodic, event,
+  recovery, command and cleanup operations. Five tests, targeted
+  48/48 PASS, quality PASS. No runtime authority or transport.
+- NEXT: full regression/CI and scheduling contract between owner,
+  periodic mailbox and non-coalesced events. Durable reconciliation
+  and actual runtime mutation ownership remain open.
+
 ## 2026-12-13 — observed render-context revalidation
 
 - 5fe35e1 local 2804/2804 PASS; exact push CI 49081611555 and

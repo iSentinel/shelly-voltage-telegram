@@ -426,3 +426,20 @@ new measurements can invalidate a visible caption. Configuration ABA,
 post-capture races, maximum publication latency and single-owner
 serialization remain open. Four additional tests; targeted 33/33
 PASS and quality PASS. No runtime integration.
+
+## Exclusive status operation ownership model
+
+The offline StatusOwner model admits at most one active operation
+across periodic, event, recovery, command and cleanup paths. Exact
+object identity is required for completion; stale, foreign and
+constructed claims cannot settle the active operation. Unknown
+outcomes quarantine the model, and close prevents new claims without
+discarding an outstanding operation. Five new tests cover concurrent
+claimants, exact completion, quarantine, shutdown and invalid input.
+
+Targeted 48/48 PASS and quality PASS. This model provides neither
+runtime delivery authority nor a durable operation journal. It is
+not a scheduler: callers must not discard event or recovery work
+when a claim is unavailable. Durable event ordering, fairness,
+pending intent reconciliation, rate limiting and integration with
+the periodic mailbox and existing mutation locks remain open.
