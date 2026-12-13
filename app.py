@@ -564,11 +564,21 @@ class PhaseHistorySnapshot:
 
 
 @dataclass(frozen=True)
+class PersistedEventContext:
+    """Bounded stored event metadata, not a live or delivery assertion."""
+
+    event_json: str | None
+    episode_json: str | None
+    recovery_stable_since: str | None
+
+
+@dataclass(frozen=True)
 class StatusHistorySnapshot:
     """One SQLite read snapshot, bounded to the capture time."""
 
     captured_at: float
     phases: tuple[PhaseHistorySnapshot, ...]
+    events: PersistedEventContext
 
 
 class Storage:
@@ -985,7 +995,28 @@ class Storage:
                 self.phase_history_snapshot(db, phase, start.timestamp(), now)
                 for phase in phases
             )
-        return StatusHistorySnapshot(now, result)
+            events = self.persisted_event_context(db)
+        return StatusHistorySnapshot(now, result, events)
+
+    @staticmethod
+    def persisted_event_context(
+        db: sqlite3.Connection,
+    ) -> PersistedEventContext:
+        """Copy bounded event metadata through the same read transaction."""
+        keys = (
+            "last_voltage_event",
+            "voltage_episode",
+            RECOVERY_STATUS_STABLE_KEY,
+        )
+        rows = db.execute(
+            "SELECT key, CASE WHEN length(CAST(value AS BLOB)) <= 65536 "
+            "THEN value ELSE NULL END FROM meta WHERE key IN (?,?,?)",
+            keys,
+        )
+        values = dict(rows)
+        if any(value is None for value in values.values()):
+            raise ValueError("oversized event context")
+        return PersistedEventContext(*(values.get(key) for key in keys))
 
     @staticmethod
     def phase_history_snapshot(

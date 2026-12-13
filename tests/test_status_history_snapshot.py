@@ -83,3 +83,29 @@ class StatusHistorySnapshotTests(unittest.TestCase):
         for clock in (0, -1, float("nan"), float("inf")):
             with self.assertRaises(ValueError):
                 self.storage.status_history_snapshot(clock, ("L1",))
+
+    def test_persisted_events_are_detached_with_history(self):
+        self.storage.set_meta("last_voltage_event", '{"kind":"warning_low"}')
+        self.storage.set_meta("voltage_episode", '{"start_at":100}')
+        self.storage.set_meta(APP.RECOVERY_STATUS_STABLE_KEY, "123")
+        frame = self.storage.status_history_snapshot(NOW, PHASES)
+        self.storage.set_meta("last_voltage_event", '{"kind":"recovered"}')
+        self.storage.delete_meta("voltage_episode")
+        self.storage.delete_meta(APP.RECOVERY_STATUS_STABLE_KEY)
+        new = self.storage.status_history_snapshot(NOW, PHASES)
+        self.assertEqual(frame.events.event_json, '{"kind":"warning_low"}')
+        self.assertEqual(frame.events.episode_json, '{"start_at":100}')
+        self.assertEqual(frame.events.recovery_stable_since, "123")
+        self.assertEqual(new.events.event_json, '{"kind":"recovered"}')
+        self.assertIsNone(new.events.episode_json)
+        self.assertIsNone(new.events.recovery_stable_since)
+        with self.assertRaises(FrozenInstanceError):
+            frame.events.event_json = None
+
+    def test_oversized_event_context_releases_fence(self):
+        self.storage.set_meta("voltage_episode", "é" * 32769)
+        with self.assertRaisesRegex(ValueError, "oversized event context"):
+            self.storage.status_history_snapshot(NOW, PHASES)
+        self.storage.delete_meta("voltage_episode")
+        frame = self.storage.status_history_snapshot(NOW, PHASES)
+        self.assertIsNone(frame.events.episode_json)

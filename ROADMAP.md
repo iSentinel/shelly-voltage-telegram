@@ -1,3 +1,16 @@
+## 2026-12-13 — persisted event context capture
+
+- 04a6842 local regression 2789/2789 PASS; exact push CI 49020597887
+  and both PR CI 49020603287/49020603205 PASS.
+- Production v0.5.30-hw healthy, meter online, readiness 200,
+  SQLite quick_check OK, zero open outages and pending delivery.
+- Add bounded immutable stored event/episode/stable-recovery metadata
+  to the existing fenced history transaction. Two new tests;
+  targeted 28/28 PASS; quality PASS. No event parsing or mutation.
+- NEXT: full regression and exact-head CI; qualify episode range
+  statistics, live/event coherence and destination context.
+  No runtime wiring or production change.
+
 ## 2026-12-12 — shared-clock forecast capture
 
 - 1dcc6d0 full isolated regression 2786/2786 PASS; one PR CI

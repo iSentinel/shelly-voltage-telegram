@@ -341,3 +341,20 @@ renderer expiry checks remain in force. The capture is not a send
 intent, contains no destination credentials, and has not been
 connected to the runtime. Event state, destination binding and
 single-publisher ownership remain separate prerequisites.
+
+## Persisted event context within history capture
+
+The non-integrated status history snapshot now includes immutable
+copies of the stored last voltage event, voltage episode and stable
+recovery timestamp in the same fenced SQLite read transaction.
+Each selected metadata value is capped at 65536 bytes. Oversized
+values abort capture and the connection closes normally. Missing
+values remain distinct from present values. This is raw persisted
+context, not a validated event projection, an event journal, a
+guarantee of current in-memory state or permission to publish.
+Episode parsing, range statistics, recovery visibility and mutation
+ownership still require a separate coherent runtime contract.
+
+Two additional disposable database tests verify detached event
+metadata and fence release after oversized UTF-8 context rejection.
+Targeted 28/28 PASS and quality PASS. No runtime wiring.
