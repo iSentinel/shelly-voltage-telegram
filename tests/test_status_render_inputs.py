@@ -295,3 +295,59 @@ class StatusRenderInputsTests(unittest.TestCase):
         self.assertEqual(
             self.capture(monitor).destination.media_kind, "missing"
         )
+
+    def bound_frame(self, monitor):
+        """Create a synthetic local message binding for comparisons."""
+        monitor.cfg = APP.replace(
+            monitor.cfg, telegram_status_chat_id="-100999"
+        )
+        monitor.telegram.status_chat_id = "-100999"
+        monitor.storage.set_meta("telegram_status_message_id", "123")
+        monitor.storage.set_meta(
+            "telegram_status_media_identity", "photo:-100999:123"
+        )
+        self.populate(monitor)
+        return self.capture(monitor)
+
+    def test_observed_render_changes_detects_freshness_and_clock(self):
+        monitor = self.make_monitor()
+        frame = self.bound_frame(monitor)
+        self.assertEqual(
+            APP.observed_render_changes(frame, self.capture(monitor, NOW + 1)),
+            (),
+        )
+        stale = self.capture(monitor, NOW + 21)
+        self.assertIn("freshness", APP.observed_render_changes(frame, stale))
+        self.assertEqual(
+            APP.observed_render_changes(frame, self.capture(monitor, NOW - 1)),
+            ("clock",),
+        )
+
+    def test_observed_render_changes_reports_destination_and_pending(self):
+        monitor = self.make_monitor()
+        frame = self.bound_frame(monitor)
+        monitor.storage.set_meta("telegram_graphic_publish_pending", "")
+        monitor.storage.set_meta("telegram_status_message_id", "124")
+        reasons = APP.observed_render_changes(frame, self.capture(monitor))
+        self.assertIn("destination", reasons)
+        self.assertIn("pending", reasons)
+        self.assertIn("unbound", reasons)
+
+    def test_observed_render_changes_reports_settings_and_events(self):
+        monitor = self.make_monitor()
+        frame = self.bound_frame(monitor)
+        monitor.warning_low = 210
+        monitor.last_voltage_event = ("warning_low", 200, 50, NOW, "L2")
+        reasons = APP.observed_render_changes(frame, self.capture(monitor))
+        self.assertIn("configuration", reasons)
+        self.assertIn("event", reasons)
+
+    def test_observed_render_changes_reports_new_visible_measurement(self):
+        monitor = self.make_monitor()
+        frame = self.bound_frame(monitor)
+        with patch.object(APP.time, "time", return_value=NOW + 1):
+            monitor.phase_states["L2"].success(237, 50, 1)
+        current = self.capture(monitor, NOW + 2)
+        self.assertIn(
+            "projection", APP.observed_render_changes(frame, current)
+        )

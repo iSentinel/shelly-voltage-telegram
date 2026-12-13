@@ -410,3 +410,19 @@ identity with fence release. Targeted 29/29 PASS, quality PASS.
 The capture does not prove remote message existence, authorize
 delivery or resolve pending intents. No live renderer or Telegram
 mutation change. Single-owner and pre-send revalidation remain open.
+
+## Observed render-context revalidation
+
+Compare two independently captured render inputs without granting
+publication permission. Report clock rollback, changed configuration,
+destination identity, pending presence, unbound media, inconsistent
+or changed persisted events, expiration of the previous caption
+projection, and changed current visible caption projection. No
+Telegram or SQLite mutation is performed by the comparison.
+
+This is a conservative diagnostic, not a complete renderer comparison:
+caption equality does not establish image/history equality. Frequent
+new measurements can invalidate a visible caption. Configuration ABA,
+post-capture races, maximum publication latency and single-owner
+serialization remain open. Four additional tests; targeted 33/33
+PASS and quality PASS. No runtime integration.

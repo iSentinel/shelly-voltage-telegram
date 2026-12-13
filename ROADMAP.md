@@ -1,3 +1,17 @@
+## 2026-12-13 — observed render-context revalidation
+
+- 5fe35e1 local 2804/2804 PASS; exact push CI 49081611555 and
+  PR CI 49081615464/49081615501 PASS. ESP32 faf2e8e CI PASS.
+- Production v0.5.30-hw healthy, meter offline, ready 503;
+  Telegram delivery functional, no pending at observation.
+- Compare two immutable render observations and report changed
+  configuration, event, destination, pending, clock, freshness and
+  visible caption projection. Four new tests; targeted 33/33 PASS,
+  quality PASS. Diagnostic only, no send permission.
+- NEXT: full regression/CI and single mutation owner contract.
+  Caption equality does not prove complete render equivalence.
+  No runtime integration or production mutation.
+
 ## 2026-12-13 — local destination context
 
 - 078969d full isolated regression 2801/2801 PASS; exact push CI

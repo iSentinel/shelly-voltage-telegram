@@ -2690,6 +2690,57 @@ def capture_status_render_inputs(monitor: Monitor) -> StatusRenderInputs:
     )
 
 
+def render_configuration(frame: StatusRenderInputs) -> tuple:
+    """Select configuration values relevant to the captured projection."""
+    return (
+        frame.language,
+        frame.phase_labels,
+        frame.max_sample_age,
+        frame.voltage_limits,
+        tuple(phase.phase for phase in frame.history.phases),
+    )
+
+
+def observed_render_changes(
+    old: StatusRenderInputs, current: StatusRenderInputs
+) -> tuple[str, ...]:
+    """Compare two observations; never grant permission to publish."""
+    reasons = []
+    now = current.captured_at
+    if not math.isfinite(now) or not math.isfinite(old.captured_at):
+        return ("clock",)
+    if now < old.captured_at:
+        return ("clock",)
+    if render_configuration(old) != render_configuration(current):
+        reasons.append("configuration")
+    if old.destination != current.destination:
+        reasons.append("destination")
+    if (
+        old.destination.graphic_pending
+        or old.destination.text_pending
+        or current.destination.graphic_pending
+        or current.destination.text_pending
+    ):
+        reasons.append("pending")
+    if current.destination.media_kind not in ("text", "photo"):
+        reasons.append("unbound")
+    if (
+        not old.event_context_consistent
+        or not current.event_context_consistent
+        or old.history.events != current.history.events
+    ):
+        reasons.append("event")
+    if widget_fallback_text(
+        old.widget_payload, now=old.captured_at
+    ) != widget_fallback_text(old.widget_payload, now=now):
+        reasons.append("freshness")
+    if widget_fallback_text(
+        old.widget_payload, now=now
+    ) != widget_fallback_text(current.widget_payload, now=now):
+        reasons.append("projection")
+    return tuple(reasons)
+
+
 def private_graphic_preview_state(monitor: Monitor) -> str:
     """Create private read-only meter state and fresh verified YASNO data."""
 
