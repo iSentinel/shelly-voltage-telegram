@@ -443,3 +443,22 @@ not a scheduler: callers must not discard event or recovery work
 when a claim is unavailable. Durable event ordering, fairness,
 pending intent reconciliation, rate limiting and integration with
 the periodic mailbox and existing mutation locks remain open.
+
+## Bounded scheduler coordination
+
+The offline StatusScheduler owns its private StatusOwner and
+PeriodicMailbox under one coordination lock. Only periodic frames
+coalesce. Non-periodic work is FIFO and remains queued until exact
+confirmed completion; definite rejection retains the head for a
+subsequent caller-driven attempt. Unknown outcomes quarantine all
+admission and retain ordered work, dropping queued periodic frames.
+Close retains ordered work and permits settlement of an active claim.
+No transport, persistent state or actual runtime authority is provided.
+
+Initial bounds: 32 ordered payloads (including an active ordered head)
+and 4096 bytes per payload, plus at most two periodic payloads.
+Overflow returns false explicitly; caller must retain refused events.
+Continuous ordered work can starve periodic frames. Rate limits,
+fairness, durable restart recovery, event identity/deduplication and
+pre-send revalidation remain open. Seven new tests; targeted 55/55
+PASS and quality PASS. No changes to production publication.

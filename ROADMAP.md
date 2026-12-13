@@ -1,3 +1,16 @@
+## 2026-12-13 — bounded scheduler coordination
+
+- 4c55d7f local 2813/2813 PASS; exact push CI 49084186403 and
+  PR CI 49084190337/49084190318 PASS. ESP32 4c2ea43 CI PASS.
+- Production v0.5.30-hw healthy, meter offline, ready 503.
+- Add offline coordinator of exclusive owner and periodic mailbox,
+  FIFO non-coalesced work, explicit bounded backpressure, exact
+  settlement and quarantine. Seven tests; targeted 55/55 PASS,
+  quality PASS.
+- NEXT: full regression/CI; durable event identity, restart recovery
+  and fairness/rate-limit contract before actual worker integration.
+  No runtime wiring or production change.
+
 ## 2026-12-13 — exclusive operation ownership model
 
 - cf6a1c5 local 2808/2808 PASS; exact push CI 49082963656 and
