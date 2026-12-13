@@ -16,6 +16,7 @@ import threading
 import time
 from contextlib import closing, suppress
 from dataclasses import dataclass, replace
+from dataclasses import field as dataclass_field
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -40,11 +41,14 @@ from advanced_features import (
 from apartment_phases import ApartmentRegistry, apartment_command
 from dtek_schedule import format_schedule
 from notification_features import (
+    EpisodeRange,
     abnormal_seconds,
+    event_context_matches,
     instability_count,
     load_history,
     load_json_object,
     new_episode,
+    project_episode,
     update_episode,
     update_history,
 )
@@ -551,6 +555,98 @@ SCHEMA_SQL = """
 """
 
 
+@dataclass(frozen=True)
+class PhaseHistorySnapshot:
+    """Private immutable history for a single configured phase."""
+
+    phase: str
+    count: int
+    minimum: float | None
+    maximum: float | None
+    average: float | None
+    latest: tuple[float, float, float] | None
+
+
+@dataclass(frozen=True)
+class PersistedEventContext:
+    """Bounded stored event metadata, not a live or delivery assertion."""
+
+    event_json: str | None
+    episode_json: str | None
+    recovery_stable_since: str | None
+
+
+@dataclass(frozen=True)
+class StoredStatusIdentity:
+    """Bounded local metadata; never evidence of remote delivery."""
+
+    primary_id: str | None = dataclass_field(repr=False)
+    channel_id: str | None = dataclass_field(repr=False)
+    marker: str | None = dataclass_field(repr=False)
+    graphic_pending: bool
+    text_pending: bool
+
+
+@dataclass(frozen=True)
+class StatusDestinationObservation:
+    """Private diagnostic context, not a Telegram mutation intent."""
+
+    target: str = dataclass_field(repr=False)
+    key: str
+    message_id: str | None = dataclass_field(repr=False)
+    media_kind: str
+    graphic_pending: bool
+    text_pending: bool
+
+
+def observe_status_destination(
+    stored: StoredStatusIdentity, target: str, key: str
+) -> StatusDestinationObservation:
+    """Resolve only an exact, bounded local message identity."""
+    if key not in ("telegram_message_id", "telegram_status_message_id"):
+        raise ValueError("invalid status key")
+    current = (
+        stored.channel_id
+        if key == "telegram_status_message_id"
+        else stored.primary_id
+    )
+    kind = "missing" if current is None else "unknown"
+    if (
+        isinstance(target, str)
+        and 0 < len(target) <= 128
+        and target == target.strip()
+        and ":" not in target
+        and isinstance(current, str)
+        and 0 < len(current) <= 20
+        and current.isascii()
+        and current.isdecimal()
+        and str(int(current)) == current
+        and int(current) > 0
+    ):
+        for candidate in ("text", "photo"):
+            if stored.marker == f"{candidate}:{target}:{current}":
+                kind = candidate
+    return StatusDestinationObservation(
+        target,
+        key,
+        current,
+        kind,
+        stored.graphic_pending,
+        stored.text_pending,
+    )
+
+
+@dataclass(frozen=True)
+class StatusHistorySnapshot:
+    """One SQLite read snapshot, bounded to the capture time."""
+
+    captured_at: float
+    phases: tuple[PhaseHistorySnapshot, ...]
+    events: PersistedEventContext
+    episode_range: EpisodeRange | None
+    status_identity: StoredStatusIdentity
+
+
 class Storage:
     """SQLite storage for measurements and metadata."""
 
@@ -947,6 +1043,98 @@ class Storage:
             "max": row[2],
             "avg": row[3],
         }
+
+    def status_history_snapshot(
+        self, now: float, phases: tuple[str, ...]
+    ) -> StatusHistorySnapshot:
+        """Capture daily aggregates and latest history in one transaction."""
+        if not math.isfinite(now) or now <= 0:
+            raise ValueError("invalid capture clock")
+        if phases not in (("L1",), ("L1", "L2", "L3")):
+            raise ValueError("invalid history phase scope")
+        current = datetime.fromtimestamp(now, self.zone)
+        start = current.replace(hour=0, minute=0, second=0, microsecond=0)
+        with closing(fenced_connect(self.path, timeout=10)) as db:
+            db.execute("PRAGMA query_only=ON")
+            db.execute("BEGIN")
+            result = tuple(
+                self.phase_history_snapshot(db, phase, start.timestamp(), now)
+                for phase in phases
+            )
+            events = self.persisted_event_context(db)
+            episode = project_episode(db, events.episode_json, now, phases)
+            identity = self.stored_status_identity(db)
+        return StatusHistorySnapshot(now, result, events, episode, identity)
+
+    @staticmethod
+    def stored_status_identity(db: sqlite3.Connection) -> StoredStatusIdentity:
+        """Read identity and pending presence in the caller's transaction."""
+        keys = (
+            "telegram_message_id",
+            "telegram_status_message_id",
+            "telegram_status_media_identity",
+            "telegram_graphic_publish_pending",
+            "telegram_legacy_text_confirm_pending",
+        )
+        rows = dict(
+            db.execute(
+                "SELECT key, CASE WHEN length(CAST(value AS BLOB)) <= 256 "
+                "AND key IN (?,?,?) THEN value ELSE NULL END "
+                "FROM meta WHERE key IN (?,?,?,?,?)",
+                keys[:3] + keys,
+            )
+        )
+        if any(key in rows and rows[key] is None for key in keys[:3]):
+            raise ValueError("oversized status identity")
+        return StoredStatusIdentity(
+            *(rows.get(key) for key in keys[:3]),
+            keys[3] in rows,
+            keys[4] in rows,
+        )
+
+    @staticmethod
+    def persisted_event_context(
+        db: sqlite3.Connection,
+    ) -> PersistedEventContext:
+        """Copy bounded event metadata through the same read transaction."""
+        keys = (
+            "last_voltage_event",
+            "voltage_episode",
+            RECOVERY_STATUS_STABLE_KEY,
+        )
+        rows = db.execute(
+            "SELECT key, CASE WHEN length(CAST(value AS BLOB)) <= 65536 "
+            "THEN value ELSE NULL END FROM meta WHERE key IN (?,?,?)",
+            keys,
+        )
+        values = dict(rows)
+        if any(value is None for value in values.values()):
+            raise ValueError("oversized event context")
+        return PersistedEventContext(*(values.get(key) for key in keys))
+
+    @staticmethod
+    def phase_history_snapshot(
+        db: sqlite3.Connection, phase: str, start: float, now: float
+    ) -> PhaseHistorySnapshot:
+        """Read bounded history through the caller's existing transaction."""
+        row = db.execute(
+            "SELECT COUNT(*), MIN(voltage), MAX(voltage), AVG(voltage) "
+            "FROM measurements WHERE phase=? AND ts>=? AND ts<=?",
+            (phase, start, now),
+        ).fetchone()
+        latest = db.execute(
+            "SELECT ts, voltage, frequency FROM measurements "
+            "WHERE phase=? AND ts<=? ORDER BY ts DESC, id DESC LIMIT 1",
+            (phase, now),
+        ).fetchone()
+        return PhaseHistorySnapshot(
+            phase,
+            int(row[0]),
+            row[1],
+            row[2],
+            row[3],
+            tuple(latest) if latest is not None else None,
+        )
 
     def range_stats(
         self, start: float, end: float, phase: str = "L1"
@@ -2427,6 +2615,132 @@ def plan_graphic_status_action(
     return "edit_caption" if media_kind == "photo" else "edit_text"
 
 
+@dataclass(frozen=True)
+class StatusRenderInputs:
+    """Immutable measured/history inputs, not a publication intent."""
+
+    captured_at: float
+    language: str
+    phase_labels: tuple[str, ...]
+    max_sample_age: float
+    voltage_limits: tuple[float, float, float, float]
+    widget_payload: str
+    history: StatusHistorySnapshot
+    event_context_consistent: bool
+    destination: StatusDestinationObservation
+
+
+def capture_render_context(
+    monitor: Monitor, clock: float, phases: tuple[str, ...]
+):
+    """Read context while the caller holds the configuration lock."""
+    before = monitor.last_voltage_event
+    target = monitor.telegram.status_chat_id
+    key = monitor.status_message_key()
+    history = monitor.storage.status_history_snapshot(clock, phases)
+    after = monitor.last_voltage_event
+    consistent = before == after and event_context_matches(
+        history.events.event_json, before, clock, phases
+    )
+    destination = observe_status_destination(
+        history.status_identity, target, key
+    )
+    return history, consistent, destination
+
+
+def capture_status_render_inputs(monitor: Monitor) -> StatusRenderInputs:
+    """Read bounded status inputs without rendering or network operations."""
+    with monitor.config_lock:
+        clock = time.time()
+        phases = monitor.active_phases()
+        snapshots = {
+            phase: monitor.phase_states[phase].snapshot() for phase in phases
+        }
+        language, max_age = monitor.language, monitor.cfg.stale_after
+        limits = (
+            monitor.critical_low,
+            monitor.warning_low,
+            monitor.warning_high,
+            monitor.critical_high,
+        )
+        labels = tuple(monitor.phase_label(phase) for phase in phases)
+        history, consistent, destination = capture_render_context(
+            monitor, clock, phases
+        )
+    forecast = cached_yasno_preview_args(clock) or {}
+    payload = widget_public_data(
+        snapshots.pop("L1"),
+        phases=snapshots or None,
+        language=language,
+        max_sample_age=max_age,
+        voltage_limits=limits,
+        now=clock,
+        **forecast,
+    )
+    return StatusRenderInputs(
+        clock,
+        language,
+        labels,
+        max_age,
+        limits,
+        payload,
+        history,
+        consistent,
+        destination,
+    )
+
+
+def render_configuration(frame: StatusRenderInputs) -> tuple:
+    """Select configuration values relevant to the captured projection."""
+    return (
+        frame.language,
+        frame.phase_labels,
+        frame.max_sample_age,
+        frame.voltage_limits,
+        tuple(phase.phase for phase in frame.history.phases),
+    )
+
+
+def observed_render_changes(
+    old: StatusRenderInputs, current: StatusRenderInputs
+) -> tuple[str, ...]:
+    """Compare two observations; never grant permission to publish."""
+    reasons = []
+    now = current.captured_at
+    if not math.isfinite(now) or not math.isfinite(old.captured_at):
+        return ("clock",)
+    if now < old.captured_at:
+        return ("clock",)
+    if render_configuration(old) != render_configuration(current):
+        reasons.append("configuration")
+    if old.destination != current.destination:
+        reasons.append("destination")
+    if (
+        old.destination.graphic_pending
+        or old.destination.text_pending
+        or current.destination.graphic_pending
+        or current.destination.text_pending
+    ):
+        reasons.append("pending")
+    if current.destination.media_kind not in ("text", "photo"):
+        reasons.append("unbound")
+    if (
+        not old.event_context_consistent
+        or not current.event_context_consistent
+        or old.history.events != current.history.events
+    ):
+        reasons.append("event")
+    if widget_fallback_text(
+        old.widget_payload, now=old.captured_at
+    ) != widget_fallback_text(old.widget_payload, now=now):
+        reasons.append("freshness")
+    if widget_fallback_text(
+        old.widget_payload, now=now
+    ) != widget_fallback_text(current.widget_payload, now=now):
+        reasons.append("projection")
+    return tuple(reasons)
+
+
 def private_graphic_preview_state(monitor: Monitor) -> str:
     """Create private read-only meter state and fresh verified YASNO data."""
 
@@ -2455,6 +2769,16 @@ def private_graphic_preview_state(monitor: Monitor) -> str:
         voltage_limits=limits,
         now=clock,
         **forecast,
+    )
+
+
+def private_preview_still_current(
+    payload: str, caption: str, rendered_at: float
+) -> bool:
+    """Reject a changed freshness projection before a private upload."""
+    now = time.time()
+    return now >= rendered_at and caption == widget_fallback_text(
+        payload, now=now
     )
 
 
@@ -2819,6 +3143,7 @@ class Monitor:
         self.last_sent_secondary: dict[str, tuple[float | None, str]] = {}
         self.last_telegram = 0.0
         self.last_status_success: float | None = None
+        self.last_periodic_attempt: tuple[float, bool] | None = None
         self.last_failure_log = 0.0
         self.alert_level = "normal"
         self.low_voltage_active = False
@@ -3770,7 +4095,13 @@ class Monitor:
             return False
 
     def update_status(self) -> None:
-        """Create or edit the stable Telegram message."""
+        """Serialize the periodic status decision with polling and settings."""
+
+        with self.config_lock:
+            self._update_status_locked()
+
+    def _update_status_locked(self) -> None:
+        """Keep the sampled cadence and acknowledged delivery coherent."""
 
         if not self.telegram.enabled:
             return
@@ -3789,9 +4120,7 @@ class Monitor:
             self.rotate_status_after_recovery(duration or 0.0)
             return
         key = self.status_message_key()
-        if not self.upsert_status_message(
-            channel_status_text(self), key, self.telegram.status_chat_id
-        ):
+        if not self.attempt_periodic_status(key):
             return
         latest_id = self.storage.get_meta(key)
         if (
@@ -3805,6 +4134,20 @@ class Monitor:
         self.last_sent_secondary = secondary
         self.last_telegram = time.monotonic()
         self.last_status_success = self.last_telegram
+
+    def attempt_periodic_status(self, key: str) -> bool:
+        """Measure render and upsert latency without changing delivery."""
+
+        started = time.monotonic()
+        accepted = False
+        try:
+            accepted = self.upsert_status_message(
+                channel_status_text(self), key, self.telegram.status_chat_id
+            )
+            return accepted
+        finally:
+            elapsed = max(0.0, time.monotonic() - started)
+            self.last_periodic_attempt = (elapsed, bool(accepted))
 
     def ensure_status_pinned(self, message_id: int) -> None:
         """Pin a channel status once; failures are non-fatal."""
@@ -6679,10 +7022,13 @@ class Monitor:
 
         try:
             payload = private_graphic_preview_state(self)
-            caption = widget_fallback_text(payload)
+            clock = time.time()
+            caption = widget_fallback_text(payload, now=clock)
             with tempfile.TemporaryDirectory(prefix="shelly-card-") as folder:
                 image = Path(folder) / "status.png"
-                render_card_png(json.loads(payload), image)
+                render_card_png(json.loads(payload), image, now=clock)
+                if not private_preview_still_current(payload, caption, clock):
+                    raise ValueError("private graphic preview expired")
                 self.telegram.send_file(
                     "sendPhoto", "photo", image, caption, chat_id=sender_id
                 )
@@ -7089,6 +7435,22 @@ def telegram_poll_success_age(monitor: Monitor) -> float | None:
     return None if last is None else max(0.0, time.monotonic() - last)
 
 
+def periodic_status_observation(monitor: Monitor) -> dict[str, object]:
+    """Report the configured cadence and last completed periodic attempt."""
+
+    cfg = monitor.cfg
+    attempt = monitor.last_periodic_attempt
+    return {
+        "adaptive_enabled": cfg.telegram_adaptive_status_enabled,
+        "min_edit_interval_seconds": cfg.telegram_min_edit_interval,
+        "configured_periodic_interval_seconds": cfg.telegram_interval,
+        "last_periodic_attempt_duration_seconds": (
+            None if attempt is None else attempt[0]
+        ),
+        "last_periodic_attempt_ok": None if attempt is None else attempt[1],
+    }
+
+
 def status_delivery_snapshot(monitor: Monitor) -> dict[str, object]:
     """Read pending flags without opening a writable database connection."""
 
@@ -7101,6 +7463,7 @@ def status_delivery_snapshot(monitor: Monitor) -> dict[str, object]:
         "text_pending": None,
         "reconciliation_required": None,
         "last_success_age_seconds": age,
+        **periodic_status_observation(monitor),
     }
     if not enabled:
         return result
@@ -7128,6 +7491,23 @@ def status_delivery_snapshot(monitor: Monitor) -> dict[str, object]:
     return result
 
 
+def periodic_status_metrics(state: dict[str, object]) -> list[str]:
+    """Export bounded numeric observations without any message identifiers."""
+
+    lines = []
+    for key in (
+        "adaptive_enabled",
+        "min_edit_interval_seconds",
+        "configured_periodic_interval_seconds",
+        "last_periodic_attempt_duration_seconds",
+        "last_periodic_attempt_ok",
+    ):
+        value = state[key]
+        metric = "NaN" if value is None else f"{float(value):.3f}"
+        lines.append(f"shelly_telegram_status_{key} {metric}")
+    return lines
+
+
 def status_delivery_metrics(monitor: Monitor) -> list[str]:
     """Expose unknown state as NaN; never export chat or message IDs."""
 
@@ -7140,7 +7520,7 @@ def status_delivery_metrics(monitor: Monitor) -> list[str]:
     age = state["last_success_age_seconds"]
     value = "NaN" if age is None else f"{age:.3f}"
     lines.append(f"shelly_telegram_status_success_age_seconds {value}")
-    return lines
+    return lines + periodic_status_metrics(state)
 
 
 def metrics_text(monitor: Monitor) -> str:

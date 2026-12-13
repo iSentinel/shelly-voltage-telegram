@@ -30,6 +30,12 @@ def numeric(value: object, low: float, high: float) -> float | None:
     return number
 
 
+def sample_age_limit(state: dict) -> float:
+    """Use the encoded stricter limit, or the legacy default if absent."""
+    value = numeric(state.get("max_age", MAX_SAMPLE_AGE), 0, MAX_SAMPLE_AGE)
+    return 0.0 if value is None else value
+
+
 def health_state(
     health: object, now: float, max_age: float = MAX_SAMPLE_AGE
 ) -> dict:
@@ -40,13 +46,19 @@ def health_state(
     connectivity = health.get("connectivity")
     if connectivity != "online":
         return {"s": "offline" if connectivity == "offline" else "unknown"}
+    limit = numeric(max_age, 0, float("inf"))
     ts = numeric(health.get("last_success"), 1, now + 2)
-    if ts is None or not 0 <= now - ts <= min(max_age, MAX_SAMPLE_AGE):
+    if limit is None or limit <= 0 or ts is None:
+        return {"s": "stale"}
+    limit = min(limit, MAX_SAMPLE_AGE)
+    if not 0 <= now - ts <= limit:
         return {"s": "stale"}
     voltage = numeric(health.get("voltage"), MIN_VISIBLE_VOLTAGE, 400)
     if voltage is None:
         return {"s": "unknown"}
     result = {"s": "online", "v": round(voltage, 2), "t": int(ts)}
+    if limit < MAX_SAMPLE_AGE:
+        result["max_age"] = limit
     frequency = numeric(health.get("frequency"), 40, 70)
     if frequency is not None:
         result["f"] = round(frequency, 2)

@@ -1,3 +1,323 @@
+## 2026-12-13 — claim/settlement crash matrix
+
+- 9a7a0be local 2831/2831 PASS; exact push CI 49087667070 and
+  PR CI 49087672418/49087672413 PASS. ESP32 43d63f8 CI PASS.
+- Production v0.5.30-hw healthy, Shelly online, ready 200,
+  no pending delivery at observation.
+- Add sixteen disposable SQLite child-exit cases covering claim
+  and settlement before/after commit, DELETE/WAL and restart
+  quarantine. Two tests; targeted 68/68 PASS, quality PASS.
+- NEXT: full regression/CI; durable receipt identity and bounded
+  retention contract. No runtime wiring or production mutation.
+
+## 2026-12-13 — atomic event capture fixture
+
+- 51392bc local 2826/2826 PASS; exact push CI 49086548848 and
+  PR CI 49086553511/49086553519 PASS. ESP32 8a891c2 CI PASS.
+- Production healthy, meter offline, ready 503, no pending at observation.
+- Couple fixture detector state and durable journal admission in
+  one transaction with savepoint rollback, replay protection and
+  bounded serialization. Abrupt process exit before/after commit
+  verified on disposable SQLite. Five tests; targeted 66/66 PASS,
+  quality PASS.
+- NEXT: full regression/CI, interrupted claim and settlement tests,
+  durable receipt identity and retention policy. No runtime wiring
+  or production schema mutation.
+
+## 2026-12-13 — durable event journal model
+
+- ab98f03 local 2820/2820 PASS; exact push CI 49085011078 and
+  PR CI 49085014249/49085014265 PASS. ESP32 8384da2 CI PASS.
+- Production v0.5.30-hw healthy, meter offline, ready 503,
+  no pending delivery at observation.
+- Add disposable SQLite journal model with stable ID, FIFO,
+  exact attempt settlement, retained completed identities and
+  interrupted-claim quarantine. Six tests; targeted 61/61 PASS,
+  quality PASS. Caller owns serialized transaction and commit.
+- NEXT: full regression/CI, atomic detector/event transaction,
+  durable receipt and retention/fault-injection contracts.
+  No production schema migration, runtime wiring or mutation.
+
+## 2026-12-13 — bounded scheduler coordination
+
+- 4c55d7f local 2813/2813 PASS; exact push CI 49084186403 and
+  PR CI 49084190337/49084190318 PASS. ESP32 4c2ea43 CI PASS.
+- Production v0.5.30-hw healthy, meter offline, ready 503.
+- Add offline coordinator of exclusive owner and periodic mailbox,
+  FIFO non-coalesced work, explicit bounded backpressure, exact
+  settlement and quarantine. Seven tests; targeted 55/55 PASS,
+  quality PASS.
+- NEXT: full regression/CI; durable event identity, restart recovery
+  and fairness/rate-limit contract before actual worker integration.
+  No runtime wiring or production change.
+
+## 2026-12-13 — exclusive operation ownership model
+
+- cf6a1c5 local 2808/2808 PASS; exact push CI 49082963656 and
+  PR CI 49082968822/49082968820 PASS. ESP32 7bcd827 CI PASS.
+- Production healthy, meter offline, ready 503, no pending delivery
+  at observation.
+- Add offline exclusive owner model covering periodic, event,
+  recovery, command and cleanup operations. Five tests, targeted
+  48/48 PASS, quality PASS. No runtime authority or transport.
+- NEXT: full regression/CI and scheduling contract between owner,
+  periodic mailbox and non-coalesced events. Durable reconciliation
+  and actual runtime mutation ownership remain open.
+
+## 2026-12-13 — observed render-context revalidation
+
+- 5fe35e1 local 2804/2804 PASS; exact push CI 49081611555 and
+  PR CI 49081615464/49081615501 PASS. ESP32 faf2e8e CI PASS.
+- Production v0.5.30-hw healthy, meter offline, ready 503;
+  Telegram delivery functional, no pending at observation.
+- Compare two immutable render observations and report changed
+  configuration, event, destination, pending, clock, freshness and
+  visible caption projection. Four new tests; targeted 33/33 PASS,
+  quality PASS. Diagnostic only, no send permission.
+- NEXT: full regression/CI and single mutation owner contract.
+  Caption equality does not prove complete render equivalence.
+  No runtime integration or production mutation.
+
+## 2026-12-13 — local destination context
+
+- 078969d full isolated regression 2801/2801 PASS; exact push CI
+  49080274067 and PR CI 49080278238/49080278256 PASS.
+- ESP32 073919f CI 49080232470 PASS.
+- Production v0.5.30-hw healthy, meter offline, ready 503,
+  no pending delivery or reconciliation flags at observation.
+- Capture bounded local message identity and pending presence in the
+  same history transaction. Resolve configured destination and media
+  identity privately. Three new tests, targeted 29/29 PASS,
+  quality PASS after import alias and helper extraction.
+- NEXT: full regression/CI, publication context revalidation and
+  single mutation owner design; no automatic send permission.
+  No runtime wiring or production mutation.
+
+## 2026-12-13 — observed event coherence
+
+- abb59de full isolated regression 2798/2798 PASS; push CI
+  49066595502 and both PR CI 49066600032/49066600024 PASS.
+- ESP32 f0ddfc8 exact CI 49066424998 PASS.
+- Production v0.5.30-hw healthy, meter offline again, ready 503;
+  Telegram delivery functional and pending flags absent.
+- Add diagnostic live/persisted event identity comparison to measured
+  history capture. Three tests; targeted 26/26 PASS; quality PASS.
+  Not a synchronization guarantee or delivery authorization.
+- NEXT: full regression and CI; destination context and complete
+  mutation ownership. Independent bounded journal streaming QA on ESP32.
+  No runtime wiring or production mutation.
+
+## 2026-12-13 — integrated episode range capture
+
+- Corrected 3425300 push CI PASS; local sync and quality PASS,
+  targeted 18/18 PASS. Existing production healthy and meter online.
+- Move validated episode range projection into packaged notification
+  helpers and use it in the existing fenced history transaction.
+  Remove duplicate QA-only implementation. Two new integration tests;
+  targeted 23/23 PASS, quality PASS.
+- NEXT: full isolated regression, exact-head CI, live event coherence
+  and destination context. No live renderer or publisher changes.
+- Independent ESP32 journal record/prefix tests in parallel.
+
+## 2026-12-13 — offline episode range qualification
+
+- d5f3673 local regression 2791/2791 PASS; exact push CI 49064509653
+  and both PR CI 49064514054/49064513806 PASS.
+- ESP32 50b8c6a exact CI 49064339202 PASS.
+- Gateway read-only status job remained queued. Current production and
+  local repository state not requalified in this increment.
+- QA-only scripts/episode_snapshot_model.py and disposable SQLite tests
+  add validated finalized episode bounds, transition ordering, abnormal
+  duration and phase-scoped aggregate projection through a supplied
+  query-only transaction. Five independent local host tests PASS.
+  Full project quality gate, runtime integration and CI remain pending.
+- Independent ESP32 prototype: 24-byte versioned little-endian history
+  record with CRC32, strict host test against minimal type fixture PASS.
+  No ESP32 source write, full target qualification or SD I/O in this
+  increment. Prior blocked changes not repeated.
+- NEXT: qualify exact-head CI, reconcile Gateway workspace, integrate
+  validated episode projection into the existing fenced snapshot, and
+  qualify journal format with actual ESP32 source and truncated-tail
+  recovery. No production mutation, tag, merge or flash.
+
+## 2026-12-13 — persisted event context capture
+
+- 04a6842 local regression 2789/2789 PASS; exact push CI 49020597887
+  and both PR CI 49020603287/49020603205 PASS.
+- Production v0.5.30-hw healthy, meter online, readiness 200,
+  SQLite quick_check OK, zero open outages and pending delivery.
+- Add bounded immutable stored event/episode/stable-recovery metadata
+  to the existing fenced history transaction. Two new tests;
+  targeted 28/28 PASS; quality PASS. No event parsing or mutation.
+- NEXT: full regression and exact-head CI; qualify episode range
+  statistics, live/event coherence and destination context.
+  No runtime wiring or production change.
+
+## 2026-12-12 — shared-clock forecast capture
+
+- 1dcc6d0 full isolated regression 2786/2786 PASS; one PR CI
+  already PASS at initial observation, remaining CI running.
+- ESP32 481b894 all five CI jobs PASS; prior blocked modification
+  remains excluded. No new ESP32 source change.
+- Add existing validated YASNO cache projection to immutable
+  measured/history capture. One clock; cache I/O and serialization
+  outside config lock. Three new tests; targeted 26/26 PASS,
+  quality gate PASS.
+- NEXT: full regression and exact-head CI, then event state
+  coherence and destination context. Independent provider and
+  meter captures are not an atomic cross-source transaction.
+  No runtime wiring or production change.
+
+## 2026-12-12 — combined measured and history inputs
+
+- 8b825b6 full regression 2782/2782 PASS; exact push CI 49017398097
+  and both PR CI 49017402014/49017402016 PASS.
+- ESP32 481b894 CI PASS; downloaded QA artifact integrity/layout
+  PASS, 1118208 bytes. Production healthy, meter still offline.
+- Add immutable measured/history render input capture with one clock,
+  configuration lock, phase labels, thresholds and bounded history.
+  Four new tests; targeted 11/11 PASS; quality PASS.
+- ESP32 proposed conflicting equal-timestamp observation qualification
+  was blocked by the tool; no alternate write attempted.
+- NEXT: full isolated regression and CI; event/forecast and destination
+  context qualification, then single-publisher integration. Capture is
+  not wired to runtime. No production change.
+
+## 2026-12-12 — bounded SQLite history snapshot
+
+- 716e208 full isolated regression 2778/2778 PASS; exact push CI
+  49012269982 and both PR CI 49012274625/49012274693 PASS.
+- PowerWatch 47e2133 five CI jobs PASS, downloaded firmware integrity
+  and layout PASS. Production v0.5.30-hw healthy, meter offline.
+- Add immutable daily/latest per-phase history snapshot through one
+  fenced read-only SQLite transaction with explicit capture bound.
+  Four new tests; targeted 13/13 PASS; quality gate PASS.
+- Existing exclusive writer fence retained; close the read transaction
+  before rendering or any network operation. Not wired to runtime.
+- NEXT: full isolated regression and exact-head CI; integrate live
+  phase/configuration context with history, then design full channel
+  snapshot and single publisher ownership. No production change.
+
+## 2026-12-12 — private preview shared render clock
+
+- 7b1a92c exact-head push and both PR CI PASS. Gateway recovered;
+  fast-forward synchronized the previously published QA source.
+- Production v0.5.30-hw healthy, no restarts; meter still offline,
+  Telegram delivery functional at observation.
+- Private graphic preview shares immutable widget payload and one
+  render clock across image/caption, checks caption freshness and
+  clock rollback before upload. Two new regressions, targeted
+  22/22 PASS, quality PASS. Public channel path unchanged.
+- NEXT: full isolated regression, exact-head CI, then full channel
+  snapshot and single publisher/event ownership. No production
+  mutation. Prior mask/rollback and physical gates remain open.
+
+## 2026-12-12 — periodic snapshot boundary qualification
+
+- Previous a9c60b2: full isolated regression 2773/2773 PASS,
+  exact-head push CI 49008688324 and PR CI 49008696110/49008696178
+  PASS. PowerWatch-ESP32 6bc74da: five CI jobs PASS (49008389931).
+- Add three offline cross-component regression cases in
+  tests/test_periodic_snapshot_boundary.py: claimed immutable frame
+  versus newer pending frame; independent expiry and caption freshness;
+  ambiguous completion prevents release of the newer frame.
+  QA source commits 9452d17/86428ab; CI pending at recording.
+- Gateway SSH connection timed out twice. No current production or
+  device qualification, no local full regression in this increment.
+  ESP32 source-write API returned 403. No permission bypass or flash.
+
+### Next runtime contract (design only)
+
+- Capture one immutable, bounded status snapshot with measurement time,
+  per-phase sample and configured freshness, language and labels,
+  threshold/configuration revision, event continuity and current
+  status identity. Bind history queries to one read-only SQLite
+  snapshot and retain the qualified forecast observation and expiry.
+- Derive graph, caption and cadence baseline from that same capture.
+  Before a mutation, reject expired captures and changed identity,
+  configuration or event context. Do not send stale cached text as a
+  fallback. Revalidate after rendering against current clock; retain
+  existing publication, backoff and durable pending gates.
+- Use one serialized channel mutation owner for periodic, command,
+  event, recovery, cleanup and pin paths. Do not coalesce durable
+  event intents. Keep ACK baseline tied to the exact delivered frame,
+  not the latest producer state. Never advance ACK on uncertainty.
+- ESP32: independent boot-local model of exact acknowledged snapshot
+  ownership, copying the candidate by value; settle only the matching
+  attempt after durable delivery owner acceptance. Preserve the 60s
+  minimum and retry deadline. No source change until write access is
+  available. No runtime worker or release claim.
+- NEXT: qualify the new tests, recover Gateway access, implement
+  immutable full-status capture as a separately reviewed increment.
+  Prior mask draft, signed release and rollback gates remain open.
+
+## 2026-12-12 — deferred sample freshness
+
+- f317a8f full networkless regression 2768/2768 PASS; push CI
+  49002091308 and PR CI 49002095799 PASS.
+- Fix deferred graph/widget freshness: optional stricter per-phase
+  max_age, legacy 60-second ceiling, invalid explicit limit fails
+  closed. V4/V5, caption and HTML consume the same limit.
+- Four new regression groups, targeted 39/39 PASS, quality PASS.
+- Parallel ESP32 development in iSentinel/PowerWatch-ESP32; separate
+  source, QA, delivery gate and hardware acceptance.
+- NEXT: full regression, exact-head CI, then immutable full-status
+  snapshot and single publisher/event ownership design.
+  No production or firmware changes.
+
+## 2026-12-12 — bounded periodic delivery separation model
+
+- e014d45 full isolated regression 2758/2758 PASS; exact push
+  CI 48997419657 and PR CI 48997424405 PASS.
+- Live production still v0.5.30-hw, PHOTO delivery functional,
+  zero pending intents, temporary editors inactive, meter offline.
+- QA-only immutable periodic mailbox with one pending and one
+  in-flight frame; exact completion, no ambiguous outcome replay,
+  bounded backlog and closed-state behavior. Not wired to runtime.
+- Virtual clock: 13 samples at 10-second intervals over 120 seconds
+  with 30-second mock delivery; 4 confirmations, 8 coalesced frames,
+  1 outstanding frame. Physical latency remains unqualified.
+- NEXT: inventory immutable render snapshot dependencies, single
+  publisher ownership and durable event delivery before runtime
+  integration. Full isolated regression and exact-head CI first.
+  Signed release/rollback, persistent editor quiescence and
+  hardware acceptance remain separate gates. No production changes.
+
+## 2026-12-12 — production reconciliation and cadence observations
+
+- efab863 full networkless regression 2755/2755 PASS; exact push
+  CI 48675962586 and PR CI 48676018565 PASS.
+- Read-only production inspection confirms v0.5.30-hw signed release
+  digest, healthy process, successful release checker, matching PHOTO
+  binding, zero pending intents and inactive temporary editor timers.
+  Earlier handoff plans are obsolete; historical cutover not audited.
+- Meter unreachable (TCP errno 113, direct route, incomplete neighbor);
+  three open outages, stale samples and readiness HTTP 503 block
+  physical validation. Telegram status delivery remains functional.
+- Add configured cadence and completed periodic render/upsert duration
+  and outcome to health and metrics, preserving existing pending and
+  ACK semantics. Targeted 84/84 PASS; quality gate PASS.
+- NEXT: full isolated regression and exact-head CI, then review
+  signed adaptive candidate and hardware latency after meter recovery.
+  Incomplete persistent mask draft remains excluded and blocked.
+  No production changes.
+
+## 2026-12-11 — independent periodic cadence serialization
+
+- c1fdea8 full local networkless regression 2753/2753 PASS;
+  push CI 48617691037 and PR CI 48617706110 PASS.
+- Persistent editor mask draft remains incomplete in its original
+  worktree; systemd FragmentPath correction and qualification blocked.
+- Independent QA worktree reproduces the periodic status decision/ACK
+  concurrency gap, with an expected failing baseline test.
+- Serialize the periodic path under the existing configuration RLock;
+  retain all existing send/identity/pending guards and lock ordering.
+- Two new concurrency/reentrancy regressions; targeted 81/81 PASS,
+  quality gate PASS. Full isolated regression and exact-head CI next.
+- Production unchanged; physical latency remains unqualified.
+  Persistent editor quiescence, reviewed pending disposition, exact
+  release authorization and signed rollback remain blocked.
+
 ## 2026-12-10 — state-bound adaptive photo handoff transaction
 
 - 71c2b0f full networkless regression 2741/2741 PASS and exact

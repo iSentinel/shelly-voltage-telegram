@@ -10,7 +10,11 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from outage_data_ua import windows
-from telegram_widget_data import MIN_VISIBLE_VOLTAGE, valid_emergency_notice
+from telegram_widget_data import (
+    MIN_VISIBLE_VOLTAGE,
+    sample_age_limit,
+    valid_emergency_notice,
+)
 from yasno_schedule import emergency_text
 
 KYIV = ZoneInfo("Europe/Kyiv")
@@ -93,7 +97,8 @@ def measured_lines(
         ts, voltage = data.get("t"), data.get("v")
         if (
             bounded(ts, 1, now)
-            and 0 <= now - ts <= 60
+            and sample_age_limit(data) > 0
+            and 0 <= now - ts <= sample_age_limit(data)
             and bounded(voltage, MIN_VISIBLE_VOLTAGE, 400)
         ):
             lines = [f"⚡ {words[0]}: {voltage:.1f} {words[12]}"]
@@ -124,7 +129,8 @@ def secondary_phase_lines(
         fresh = (
             snap.get("s") == "online"
             and bounded(stamp, 1, now)
-            and 0 <= now - stamp <= 60
+            and sample_age_limit(snap) > 0
+            and 0 <= now - stamp <= sample_age_limit(snap)
             and bounded(voltage, MIN_VISIBLE_VOLTAGE, 400)
         )
         label = f"{voltage:.1f} {words[12]}" if fresh else "—"

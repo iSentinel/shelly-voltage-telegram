@@ -94,6 +94,11 @@ body{margin:0;padding:0;color:var(--tg-theme-text-color,#eef3fa);font:14px syste
     }
     drawn=bars;
   }
+  function ageLimit(item){
+    if(!Object.prototype.hasOwnProperty.call(item,"max_age"))return 60;
+    const limit=item.max_age;
+    return typeof limit==="number"&&Number.isFinite(limit)&&limit>0&&limit<=60?limit:0;
+  }
   function render(){
     let data=null;
     try{data=JSON.parse(w&&typeof w.publicData==="string"?w.publicData:"null")}catch(e){}
@@ -101,7 +106,7 @@ body{margin:0;padding:0;color:var(--tg-theme-text-color,#eef3fa);font:14px syste
     const T=words[lang];
     const now=Date.now()/1000;
     const fresh=data&&data.schema===1&&data.s==="online"&&
-      typeof data.t==="number"&&now-data.t>=0&&now-data.t<=60&&
+      typeof data.t==="number"&&ageLimit(data)>0&&now-data.t>=0&&now-data.t<=ageLimit(data)&&
       typeof data.v==="number"&&Number.isFinite(data.v)&&data.v>=0&&data.v<=400;
     const state=fresh?"online":data&&data.s==="offline"?"offline":
       data&&(data.s==="stale"||data.s==="online")?"stale":"unknown";
@@ -125,7 +130,7 @@ body{margin:0;padding:0;color:var(--tg-theme-text-color,#eef3fa);font:14px syste
       for(const phase of ["L2","L3"]){
         const item=data.p[phase];
         const valid=item&&item.s==="online"&&typeof item.t==="number"&&
-          now-item.t>=0&&now-item.t<=60&&
+          ageLimit(item)>0&&now-item.t>=0&&now-item.t<=ageLimit(item)&&
           typeof item.v==="number"&&Number.isFinite(item.v)&&
           item.v>=0&&item.v<=400;
         $("phase"+phase).textContent=valid?item.v.toFixed(1)+" "+T[20]:"—";

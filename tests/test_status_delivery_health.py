@@ -7,7 +7,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from test_app import APP, config
 
@@ -58,6 +58,70 @@ class StatusDeliveryHealthTests(unittest.TestCase):
                 "shelly_telegram_status_success_age_seconds 30.000",
                 APP.metrics_text(monitor),
             )
+
+    def test_periodic_observations_before_any_attempt(self):
+        """Keep unknown duration and outcome separate from success."""
+        monitor = self.monitor
+        state = APP.status_delivery_snapshot(monitor)
+        self.assertFalse(state["adaptive_enabled"])
+        self.assertIsNone(state["last_periodic_attempt_duration_seconds"])
+        self.assertIsNone(state["last_periodic_attempt_ok"])
+        self.assertIn(
+            "shelly_telegram_status_last_periodic_attempt_ok NaN",
+            APP.status_delivery_metrics(monitor),
+        )
+
+    def test_periodic_attempt_records_latency_and_result(self):
+        """A failed attempt never advances the acknowledged baseline."""
+        monitor = self.monitor
+        monitor.cfg = APP.replace(
+            monitor.cfg,
+            telegram_adaptive_status_enabled=True,
+            telegram_min_edit_interval=10.0,
+        )
+        monitor.state.restore(APP.time.time(), 230.0, 50.0)
+        clock = [100.0]
+
+        def deliver(*args):
+            clock[0] += 3.5
+            return monitor.upsert_status_message.call_count == 2
+
+        monitor.upsert_status_message = Mock(side_effect=deliver)
+        with (
+            patch.object(APP, "channel_status_text", return_value="fixture"),
+            patch.object(APP.time, "monotonic", side_effect=lambda: clock[0]),
+        ):
+            monitor.update_status()
+            state = APP.status_delivery_snapshot(monitor)
+            self.assertTrue(state["adaptive_enabled"])
+            self.assertEqual(state["min_edit_interval_seconds"], 10.0)
+            self.assertEqual(
+                state["last_periodic_attempt_duration_seconds"], 3.5
+            )
+            self.assertFalse(state["last_periodic_attempt_ok"])
+            self.assertIsNone(state["last_success_age_seconds"])
+            clock[0] = 110.0
+            monitor.update_status()
+            state = APP.status_delivery_snapshot(monitor)
+            self.assertTrue(state["last_periodic_attempt_ok"])
+            self.assertEqual(state["last_success_age_seconds"], 0.0)
+            self.assertEqual(monitor.last_telegram, 113.5)
+            self.assertFalse(monitor.telegram_due(237.0, "online"))
+
+    def test_periodic_exception_records_failure_without_swallowing(self):
+        """Unexpected exceptions remain visible to the caller."""
+        monitor = self.monitor
+        monitor.upsert_status_message = Mock(
+            side_effect=RuntimeError("fixture")
+        )
+        with (
+            patch.object(APP, "channel_status_text", return_value="fixture"),
+            patch.object(APP.time, "monotonic", side_effect=[10.0, 12.0]),
+            self.assertRaisesRegex(RuntimeError, "fixture"),
+        ):
+            monitor.attempt_periodic_status(monitor.status_message_key())
+        self.assertEqual(monitor.last_periodic_attempt, (2.0, False))
+        self.assertIsNone(monitor.last_status_success)
 
     def test_unreadable_metadata_is_unknown_not_clear(self):
         with patch.object(

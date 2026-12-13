@@ -75,11 +75,25 @@ class WidgetMarkupTests(unittest.TestCase):
             'class="metrics secondary" hidden',
             "data.p.L2",
             "data.p.L3",
-            "now-item.t<=60",
+            "now-item.t<=ageLimit(item)",
             ".metrics[hidden]{display:none}",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, html)
+
+    def test_explicit_sample_age_limit_is_shared_and_bounded(self):
+        """Both primary and secondary tiles use the strict encoded limit."""
+        html = HTML.read_text(encoding="utf-8")
+        for marker in (
+            'hasOwnProperty.call(item,"max_age"))return 60',
+            'typeof limit==="number"&&Number.isFinite(limit)',
+            "limit>0&&limit<=60?limit:0",
+            "ageLimit(data)>0&&now-data.t>=0",
+            "now-data.t<=ageLimit(data)",
+            "ageLimit(item)>0&&now-item.t>=0",
+            "now-item.t<=ageLimit(item)",
+        ):
+            self.assertIn(marker, html)
 
     def test_schedule_expires_with_age_and_midnight(self):
         """Stop showing an expired schedule even when the bubble stays open."""
