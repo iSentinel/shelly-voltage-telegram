@@ -11,6 +11,7 @@ import sys
 import time
 from contextlib import closing
 from datetime import datetime
+from itertools import pairwise
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -144,7 +145,7 @@ def voltage_transitions(
 def gaps(rows: list[tuple], expected: float) -> dict[str, float | int]:
     """Calculate sample-gap statistics without classifying outages."""
 
-    values = [float(b[0]) - float(a[0]) for a, b in zip(rows, rows[1:])]
+    values = [float(b[0]) - float(a[0]) for a, b in pairwise(rows)]
     threshold = max(30.0, expected * 3)
     return {
         "max_sample_gap_seconds": round(max(values), 3) if values else 0.0,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from itertools import pairwise
 
 POINTS = {
     "0": (
@@ -128,7 +129,7 @@ def segments(glyph: str, x: int, y: int, width: int, height: int) -> list:
     result = []
     for stroke in POINTS[glyph]:
         coords = [(x + px * width, y + py * height) for px, py in stroke]
-        result.extend((*a, *b) for a, b in zip(coords, coords[1:]))
+        result.extend((*a, *b) for a, b in pairwise(coords))
     return result
 
 

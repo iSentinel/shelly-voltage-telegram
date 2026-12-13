@@ -10,6 +10,7 @@ import sqlite3
 import sys
 import time
 from contextlib import closing
+from itertools import pairwise
 from pathlib import Path
 
 SOURCE = Path(__file__).with_name("em50-natural-recovery-audit.py")
@@ -63,7 +64,7 @@ def verify_stability(
     gaps = [
         times[0] - window_start,
         now - times[-1],
-        *(b - a for a, b in zip(times, times[1:])),
+        *(b - a for a, b in pairwise(times)),
     ]
     if min(gaps) < 0 or max(gaps) > max_gap:
         raise ValueError("physical sample gap exceeds allowed maximum")

@@ -12,7 +12,7 @@ This confirmation authorizes potential data loss; it does not
 preserve current measurements. The rescue backup is still created
 before service stop. Never run this option without reviewing the
 snapshot and agreeing to its history/DB schema consequences.
-See docs/ROLLBACK_HISTORY_GUARD_QA.md for QA evidence.
+See docs/qa/ROLLBACK_HISTORY_GUARD_QA.md for QA evidence.
 
 ## v0.5.21-hw source upgrade backups retained by default
 

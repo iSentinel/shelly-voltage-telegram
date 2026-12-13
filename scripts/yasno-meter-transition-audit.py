@@ -11,6 +11,7 @@ import stat
 import sys
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+from itertools import pairwise
 from pathlib import Path
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
@@ -126,7 +127,7 @@ def physical_result(
         raise ValueError("INVALID_PHYSICAL_SAMPLE")
     before = [row for row in rows if row[0] < boundary]
     after = [row for row in rows if row[0] >= boundary]
-    gaps = [b[0] - a[0] for a, b in zip(rows, rows[1:])]
+    gaps = [b[0] - a[0] for a, b in pairwise(rows)]
     boundary_gaps = [rows[0][0] - start, end - rows[-1][0]] if rows else []
     maximum = max(gaps + boundary_gaps, default=float("inf"))
     required = minutes * 4

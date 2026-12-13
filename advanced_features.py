@@ -199,8 +199,8 @@ def series(
             "AND ts>=? AND ts<=? ORDER BY ts",
             (phase, since, end),
         )
-        for ts, voltage in rows:
-            ts, voltage = float(ts), float(voltage)
+        for raw_ts, raw_voltage in rows:
+            ts, voltage = float(raw_ts), float(raw_voltage)
             if not (math.isfinite(ts) and math.isfinite(voltage)):
                 continue
             bucket = min(buckets - 1, int((ts - since) / window))

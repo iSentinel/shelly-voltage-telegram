@@ -28,37 +28,14 @@ def parse_args() -> argparse.Namespace:
 
 
 def python_files(root: Path) -> list[Path]:
-    """Return Python source files that belong to the project."""
+    """Return Python source files that belong to the project.
 
-    files = [
-        root / "app.py",
-        root / "writer_fence.py",
-        root / "advanced_features.py",
-        root / "apartment_phases.py",
-        root / "dtek_correlation.py",
-        root / "dtek_events.py",
-        root / "dtek_schedule.py",
-        root / "voltage_warning.py",
-        root / "update_info.py",
-        root / "telegram_i18n.py",
-        root / "notification_features.py",
-        root / "manual_dtek_forecast.py",
-        root / "outage_data_ua.py",
-        root / "yasno_schedule.py",
-        root / "yasno_cache.py",
-        root / "yasno_handoff.py",
-        root / "telegram_channel_yasno.py",
-        root / "telegram_schedule_periods.py",
-        root / "telegram_card_png.py",
-        root / "telegram_card_v5.py",
-        root / "telegram_smooth_type.py",
-        root / "telegram_smooth_bitmap.py",
-        root / "telegram_uk_bitmap.py",
-        root / "telegram_widget_data.py",
-        root / "telegram_widget_fallback.py",
-    ]
-    files.extend(sorted((root / "scripts").glob("*.py")))
-    files.extend(sorted((root / "tests").glob("*.py")))
+    Every module in the project root, in scripts/ and in tests/ is
+    checked, so a newly added module cannot be skipped by mistake.
+    """
+    files: list[Path] = []
+    for folder in (root, root / "scripts", root / "tests"):
+        files.extend(sorted(folder.glob("*.py")))
     return [path for path in files if path.is_file()]
 
 

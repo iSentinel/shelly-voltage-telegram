@@ -8,7 +8,7 @@ cache files must already be protected; no unsafe file is skipped.
 
 After the first successful YASNO refresh and read-only handoff,
 rerun --check --phase live. It requires source 0600 and recipient
-0640 files. See docs/YASNO_BOOTSTRAP_LIVE_QA.md for the complete
+0640 files. See docs/qa/YASNO_BOOTSTRAP_LIVE_QA.md for the complete
 Gateway acceptance and no-write installation sequence.
 
 # YASNO systemd service-account prerequisite (QA)

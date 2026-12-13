@@ -77,7 +77,7 @@ The guard now checks the SHA-256 digest of *every* ordered row in
 the measurements and outages tables, not just counts and the latest
 records. This detects changes to old data despite an unchanged last
 event. Digests are used only in memory and never logged.
-See docs/EM50_FULL_HISTORY_BACKUP_PARITY_QA.md.
+See docs/qa/EM50_FULL_HISTORY_BACKUP_PARITY_QA.md.
 
 
 ## Full SQLite state parity

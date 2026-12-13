@@ -8,6 +8,7 @@ import math
 import sqlite3
 import time
 from contextlib import closing
+from itertools import pairwise
 from pathlib import Path
 from urllib.parse import quote
 
@@ -65,7 +66,7 @@ def sample_quality(rows: list[tuple], ended: float) -> tuple[int, float]:
             raise ValueError("nonmonotonic recovery timestamps")
         stamps.append(float(stamp))
     stamps.append(ended + WINDOW_SECONDS)
-    gap = max(b - a for a, b in zip(stamps, stamps[1:]))
+    gap = max(b - a for a, b in pairwise(stamps))
     if not rows or gap > MAX_SAMPLE_GAP_SECONDS:
         raise ValueError("incomplete 15-minute telemetry window")
     return len(rows), round(gap, 2)
@@ -184,7 +185,7 @@ def inspect_three_phases(
     starts, ends = [], []
     with closing(open_readonly(path)) as db:
         db.execute("BEGIN")
-        for phase, incident_id in zip(PHASES, incident_ids):
+        for phase, incident_id in zip(PHASES, incident_ids, strict=True):
             start, end = phase_event(db, phase, incident_id, now)
             count, gap, age = inspect_samples(db, end, phase, now)
             starts.append(start)

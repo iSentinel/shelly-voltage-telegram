@@ -12,6 +12,7 @@ import signal
 import stat
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -28,7 +29,8 @@ VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-hw\Z")
 COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 TRANSACTION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{5,95}\Z")
-STOP = False
+# Set by the stop signal handler; checked by the supervision loops.
+STOP = threading.Event()
 
 
 class BootBlocked(ValueError):
@@ -297,9 +299,9 @@ def wait_container(name: str) -> int:
         stderr=subprocess.DEVNULL,
     )
     try:
-        while child.poll() is None and not STOP:
+        while child.poll() is None and not STOP.is_set():
             time.sleep(0.2)
-        if STOP and child.poll() is None:
+        if STOP.is_set() and child.poll() is None:
             child.terminate()
         return child.wait(timeout=5)
     finally:
@@ -311,7 +313,7 @@ def wait_container(name: str) -> int:
 def supervise(name: str, database: Path, once: bool) -> int:
     """Restart only after a shared-gate check; stop on any pending update."""
     attempts = 0
-    while not STOP:
+    while not STOP.is_set():
         if not start_if_clear(name, database):
             print("SKIP_PENDING")
             return 0
@@ -319,7 +321,7 @@ def supervise(name: str, database: Path, once: bool) -> int:
         if once:
             return 0
         result = wait_container(name)
-        if STOP:
+        if STOP.is_set():
             return 0
         attempts += 1
         if attempts > 5:
@@ -331,8 +333,7 @@ def supervise(name: str, database: Path, once: bool) -> int:
 
 def on_signal(_signum: int, _frame: object) -> None:
     """Prevent launching another writer after supervisor termination."""
-    global STOP
-    STOP = True
+    STOP.set()
 
 
 def main() -> int:

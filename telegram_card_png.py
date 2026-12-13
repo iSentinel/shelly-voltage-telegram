@@ -232,7 +232,8 @@ def strike_past_tile(pixels: bytearray, x: int, y: int, color: bytes) -> None:
     """Dim one completed half-hour and draw a thin upward strike."""
 
     faded = bytes(
-        (part * 42 + panel * 58) // 100 for part, panel in zip(color, PANEL)
+        (part * 42 + panel * 58) // 100
+        for part, panel in zip(color, PANEL, strict=True)
     )
     rectangle(pixels, x, y, x + 66, y + 40, faded, 5)
     for step in range(54):

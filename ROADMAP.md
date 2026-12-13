@@ -1,3 +1,25 @@
+# Roadmap and work log
+
+## Open work
+
+- Adaptive status cadence (faster status updates after large voltage
+  changes; off by default): in review on the QA branch
+  `qa/adaptive-status-serialization-20261211`, draft PR #526.
+- Status photo reconciliation and the event receipt model: blocked;
+  any continuation needs owner review, without bypassing the guards.
+- Release promotion beyond `0.5.30-hw`: needs the signed release,
+  backup and rollback acceptance described in
+  [docs/qa/ISSUE402_SOLE_OWNER_SINGLE_NVME_RELEASE_POLICY.md](docs/qa/ISSUE402_SOLE_OWNER_SINGLE_NVME_RELEASE_POLICY.md).
+- Physical three-phase validation of Shelly Pro 3EM support.
+- Optional Telegram Mini App for settings, after a public HTTPS
+  endpoint is available.
+
+## Work log (newest first)
+
+This file is not shipped in release archives. Each entry records what
+was done and checked at that time; older entries may describe a state
+that has since changed.
+
 ## 2026-12-06 — Telegram photo edit retry delay
 
 - Based on the published v0.5.29-hw source at 40b86d9. Gateway reported

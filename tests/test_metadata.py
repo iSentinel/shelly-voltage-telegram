@@ -46,9 +46,8 @@ class MetadataConsistencyTests(unittest.TestCase):
                 notes.read_text().splitlines()[0], f"# {release_version}"
             )
             self.assertIn("/shelly-voltage-telegram/releases", readme)
-        else:
-            self.assertIn(f"Current release: **{release_version}**", readme)
-            self.assertIn(f"## {release_version} -", changelog)
+        self.assertIn(f"Current release: **{release_version}**", readme)
+        self.assertIn(f"## {release_version} -", changelog)
         if version != release_version:
             self.assertIn(f"Current software candidate: **{version}**", readme)
             self.assertIn(f"## {version} -", changelog)
@@ -56,6 +55,15 @@ class MetadataConsistencyTests(unittest.TestCase):
             f"Hardware-accepted live checkpoint: **{live_version}**", readme
         )
         self.assertIn(f"Checkpoint: `{live_version}`", hardware)
+
+    def test_translated_readmes_show_current_versions(self):
+        """Keep every README language on the same release numbers."""
+        release_version = (ROOT / "RELEASE_VERSION").read_text().strip()
+        live_version = (ROOT / "LIVE_VERSION").read_text().strip()
+        for name in ("README_EN.md", "README_RU.md", "README_UA.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn(f"`{release_version}`", text, name)
+            self.assertIn(f"`{live_version}`", text, name)
 
     def test_changelog_versions_are_unique_and_descending(self):
         """Keep release history ordered and free of duplicate versions."""
@@ -78,6 +86,14 @@ class MetadataConsistencyTests(unittest.TestCase):
             text = (ROOT / name).read_text()
             self.assertIsNone(private_ipv4.search(text), name)
             self.assertIsNone(mac.search(text), name)
+
+    def test_docs_folder_omits_real_private_addresses(self):
+        """Only the 192.168.1.x example range may appear in docs/."""
+        private_ipv4 = re.compile(r"\b192\.168\.(\d{1,3})\.\d{1,3}\b")
+        for path in sorted((ROOT / "docs").rglob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            for match in private_ipv4.finditer(text):
+                self.assertEqual(match.group(1), "1", f"{path}: {match[0]}")
 
     def test_private_env_backups_are_excluded(self):
         """Never read sensitive local configuration backup files."""

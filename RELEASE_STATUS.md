@@ -1,3 +1,9 @@
+# Release status archive (up to 0.5.15-hw)
+
+This file is a historical log and is no longer updated. For
+releases after 0.5.15-hw see [CHANGELOG.md](CHANGELOG.md) and
+the `docs/release-notes-<version>.md` files.
+
 ## 2026-11-10 — 0.5.15-hw Owner Approval finalization
 
 - Owner explicitly authorized PR #299 merge, release publication,
