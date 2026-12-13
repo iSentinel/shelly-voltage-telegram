@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Create a redacted diagnostics bundle under /var/tmp for support.
 set -euo pipefail
 
 if [[ ${1:-} == -h || ${1:-} == --help ]]; then

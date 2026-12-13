@@ -160,6 +160,7 @@ Troubleshooting: [Shelly online in the app, but offline in Telegram](docs/SHELLY
 - 🔐 [Telegram administrator guide](docs/TELEGRAM_ADMIN_GUIDE.md)
 - 💾 [Read-only backup validation](docs/BACKUP_VALIDATION.md)
 - 🧪 [Offline backup restoration rehearsal (staged source)](docs/BACKUP_VALIDATION.md#offline-restoration-rehearsal-candidate-source-only)
+- 🛠️ [Scripts index: what each script does](scripts/README.md)
 - 🧭 [Roadmap](ROADMAP.md)
 - 🧪 [Hardware validation](HARDWARE_VALIDATION.md)
 - 📝 [Changelog](CHANGELOG.md)
