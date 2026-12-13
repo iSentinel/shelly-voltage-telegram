@@ -391,3 +391,22 @@ entire episode or authorize delivery. Existing recovery/event paths
 can mutate outside the configuration lock. Do not use this flag as a
 publication gate by itself. No live renderer or mutation changes.
 Targeted 26/26 PASS; quality PASS.
+
+## Local destination identity observation
+
+The non-integrated history capture includes both local message IDs,
+the media identity marker and presence of unresolved text/graphic
+intents in the same fenced read transaction. The configured destination
+and selected storage key are copied under config_lock. Identity values
+are bounded to 256 bytes; pending values are not copied. Malformed
+IDs and mismatched markers are classified as unknown. An empty
+pending value still indicates presence. Private identifiers are
+excluded from dataclass repr and widget serialization; this is not a
+general-purpose redaction guarantee (e.g. asdict is not a public API).
+
+Three additional tests cover primary/channel selection, detached
+metadata, mismatch, pending presence and rejection of oversized
+identity with fence release. Targeted 29/29 PASS, quality PASS.
+The capture does not prove remote message existence, authorize
+delivery or resolve pending intents. No live renderer or Telegram
+mutation change. Single-owner and pre-send revalidation remain open.

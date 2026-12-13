@@ -1,3 +1,18 @@
+## 2026-12-13 — local destination context
+
+- 078969d full isolated regression 2801/2801 PASS; exact push CI
+  49080274067 and PR CI 49080278238/49080278256 PASS.
+- ESP32 073919f CI 49080232470 PASS.
+- Production v0.5.30-hw healthy, meter offline, ready 503,
+  no pending delivery or reconciliation flags at observation.
+- Capture bounded local message identity and pending presence in the
+  same history transaction. Resolve configured destination and media
+  identity privately. Three new tests, targeted 29/29 PASS,
+  quality PASS after import alias and helper extraction.
+- NEXT: full regression/CI, publication context revalidation and
+  single mutation owner design; no automatic send permission.
+  No runtime wiring or production mutation.
+
 ## 2026-12-13 — observed event coherence
 
 - abb59de full isolated regression 2798/2798 PASS; push CI

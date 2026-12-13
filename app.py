@@ -16,6 +16,7 @@ import threading
 import time
 from contextlib import closing, suppress
 from dataclasses import dataclass, replace
+from dataclasses import field as dataclass_field
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -576,6 +577,66 @@ class PersistedEventContext:
 
 
 @dataclass(frozen=True)
+class StoredStatusIdentity:
+    """Bounded local metadata; never evidence of remote delivery."""
+
+    primary_id: str | None = dataclass_field(repr=False)
+    channel_id: str | None = dataclass_field(repr=False)
+    marker: str | None = dataclass_field(repr=False)
+    graphic_pending: bool
+    text_pending: bool
+
+
+@dataclass(frozen=True)
+class StatusDestinationObservation:
+    """Private diagnostic context, not a Telegram mutation intent."""
+
+    target: str = dataclass_field(repr=False)
+    key: str
+    message_id: str | None = dataclass_field(repr=False)
+    media_kind: str
+    graphic_pending: bool
+    text_pending: bool
+
+
+def observe_status_destination(
+    stored: StoredStatusIdentity, target: str, key: str
+) -> StatusDestinationObservation:
+    """Resolve only an exact, bounded local message identity."""
+    if key not in ("telegram_message_id", "telegram_status_message_id"):
+        raise ValueError("invalid status key")
+    current = (
+        stored.channel_id
+        if key == "telegram_status_message_id"
+        else stored.primary_id
+    )
+    kind = "missing" if current is None else "unknown"
+    if (
+        isinstance(target, str)
+        and 0 < len(target) <= 128
+        and target == target.strip()
+        and ":" not in target
+        and isinstance(current, str)
+        and 0 < len(current) <= 20
+        and current.isascii()
+        and current.isdecimal()
+        and str(int(current)) == current
+        and int(current) > 0
+    ):
+        for candidate in ("text", "photo"):
+            if stored.marker == f"{candidate}:{target}:{current}":
+                kind = candidate
+    return StatusDestinationObservation(
+        target,
+        key,
+        current,
+        kind,
+        stored.graphic_pending,
+        stored.text_pending,
+    )
+
+
+@dataclass(frozen=True)
 class StatusHistorySnapshot:
     """One SQLite read snapshot, bounded to the capture time."""
 
@@ -583,6 +644,7 @@ class StatusHistorySnapshot:
     phases: tuple[PhaseHistorySnapshot, ...]
     events: PersistedEventContext
     episode_range: EpisodeRange | None
+    status_identity: StoredStatusIdentity
 
 
 class Storage:
@@ -1001,7 +1063,34 @@ class Storage:
             )
             events = self.persisted_event_context(db)
             episode = project_episode(db, events.episode_json, now, phases)
-        return StatusHistorySnapshot(now, result, events, episode)
+            identity = self.stored_status_identity(db)
+        return StatusHistorySnapshot(now, result, events, episode, identity)
+
+    @staticmethod
+    def stored_status_identity(db: sqlite3.Connection) -> StoredStatusIdentity:
+        """Read identity and pending presence in the caller's transaction."""
+        keys = (
+            "telegram_message_id",
+            "telegram_status_message_id",
+            "telegram_status_media_identity",
+            "telegram_graphic_publish_pending",
+            "telegram_legacy_text_confirm_pending",
+        )
+        rows = dict(
+            db.execute(
+                "SELECT key, CASE WHEN length(CAST(value AS BLOB)) <= 256 "
+                "AND key IN (?,?,?) THEN value ELSE NULL END "
+                "FROM meta WHERE key IN (?,?,?,?,?)",
+                keys[:3] + keys,
+            )
+        )
+        if any(key in rows and rows[key] is None for key in keys[:3]):
+            raise ValueError("oversized status identity")
+        return StoredStatusIdentity(
+            *(rows.get(key) for key in keys[:3]),
+            keys[3] in rows,
+            keys[4] in rows,
+        )
 
     @staticmethod
     def persisted_event_context(
@@ -2538,6 +2627,25 @@ class StatusRenderInputs:
     widget_payload: str
     history: StatusHistorySnapshot
     event_context_consistent: bool
+    destination: StatusDestinationObservation
+
+
+def capture_render_context(
+    monitor: Monitor, clock: float, phases: tuple[str, ...]
+):
+    """Read context while the caller holds the configuration lock."""
+    before = monitor.last_voltage_event
+    target = monitor.telegram.status_chat_id
+    key = monitor.status_message_key()
+    history = monitor.storage.status_history_snapshot(clock, phases)
+    after = monitor.last_voltage_event
+    consistent = before == after and event_context_matches(
+        history.events.event_json, before, clock, phases
+    )
+    destination = observe_status_destination(
+        history.status_identity, target, key
+    )
+    return history, consistent, destination
 
 
 def capture_status_render_inputs(monitor: Monitor) -> StatusRenderInputs:
@@ -2548,8 +2656,7 @@ def capture_status_render_inputs(monitor: Monitor) -> StatusRenderInputs:
         snapshots = {
             phase: monitor.phase_states[phase].snapshot() for phase in phases
         }
-        language = monitor.language
-        max_age = monitor.cfg.stale_after
+        language, max_age = monitor.language, monitor.cfg.stale_after
         limits = (
             monitor.critical_low,
             monitor.warning_low,
@@ -2557,11 +2664,8 @@ def capture_status_render_inputs(monitor: Monitor) -> StatusRenderInputs:
             monitor.critical_high,
         )
         labels = tuple(monitor.phase_label(phase) for phase in phases)
-        before = monitor.last_voltage_event
-        history = monitor.storage.status_history_snapshot(clock, phases)
-        after = monitor.last_voltage_event
-        consistent = before == after and event_context_matches(
-            history.events.event_json, before, clock, phases
+        history, consistent, destination = capture_render_context(
+            monitor, clock, phases
         )
     forecast = cached_yasno_preview_args(clock) or {}
     payload = widget_public_data(
@@ -2574,7 +2678,15 @@ def capture_status_render_inputs(monitor: Monitor) -> StatusRenderInputs:
         **forecast,
     )
     return StatusRenderInputs(
-        clock, language, labels, max_age, limits, payload, history, consistent
+        clock,
+        language,
+        labels,
+        max_age,
+        limits,
+        payload,
+        history,
+        consistent,
+        destination,
     )
 
 

@@ -237,3 +237,61 @@ class StatusRenderInputsTests(unittest.TestCase):
             ),
         )
         self.assertFalse(self.capture(monitor).event_context_consistent)
+
+    def test_destination_context_is_private_and_detached(self):
+        monitor = self.make_monitor()
+        monitor.cfg = APP.replace(
+            monitor.cfg, telegram_status_chat_id="-100999"
+        )
+        monitor.telegram.status_chat_id = "-100999"
+        monitor.storage.set_meta("telegram_status_message_id", "123")
+        monitor.storage.set_meta(
+            "telegram_status_media_identity", "photo:-100999:123"
+        )
+        frame = self.capture(monitor)
+        self.assertEqual(frame.destination.media_kind, "photo")
+        self.assertEqual(frame.destination.message_id, "123")
+        self.assertFalse(frame.destination.graphic_pending)
+        self.assertNotIn("-100999", frame.widget_payload)
+        self.assertNotIn("-100999", repr(frame))
+        monitor.storage.set_meta("telegram_graphic_publish_pending", "")
+        monitor.storage.set_meta("telegram_status_message_id", "124")
+        new = self.capture(monitor)
+        self.assertEqual(new.destination.media_kind, "unknown")
+        self.assertTrue(new.destination.graphic_pending)
+        self.assertFalse(frame.destination.graphic_pending)
+        self.assertEqual(frame.destination.message_id, "123")
+
+    def test_primary_destination_and_stale_marker(self):
+        monitor = self.make_monitor()
+        monitor.cfg = APP.replace(monitor.cfg, telegram_status_chat_id="")
+        monitor.telegram.status_chat_id = "999"
+        monitor.storage.set_meta("telegram_message_id", "32")
+        monitor.storage.set_meta(
+            "telegram_status_media_identity", "text:999:32"
+        )
+        monitor.storage.set_meta("telegram_legacy_text_confirm_pending", "")
+        frame = self.capture(monitor)
+        self.assertEqual(frame.destination.media_kind, "text")
+        self.assertTrue(frame.destination.text_pending)
+        monitor.telegram.status_chat_id = "998"
+        self.assertEqual(
+            self.capture(monitor).destination.media_kind, "unknown"
+        )
+        monitor.storage.set_meta("telegram_message_id", "032")
+        monitor.storage.set_meta(
+            "telegram_status_media_identity", "text:998:032"
+        )
+        self.assertEqual(
+            self.capture(monitor).destination.media_kind, "unknown"
+        )
+
+    def test_oversized_identity_fails_without_retaining_fence(self):
+        monitor = self.make_monitor()
+        monitor.storage.set_meta("telegram_status_media_identity", "x" * 257)
+        with self.assertRaisesRegex(ValueError, "oversized status identity"):
+            self.capture(monitor)
+        monitor.storage.delete_meta("telegram_status_media_identity")
+        self.assertEqual(
+            self.capture(monitor).destination.media_kind, "missing"
+        )
