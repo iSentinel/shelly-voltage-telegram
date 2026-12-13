@@ -68,15 +68,14 @@ def episode_interval(raw, now, phases):
 def transition_duration(rows, start, last, end):
     """Validate event ordering and compute abnormal duration."""
     previous, previous_kind, total = start, None, 0.0
+    allowed = ABNORMAL | {"recovered", "normal"}
     for index, row in enumerate(rows):
         if not isinstance(row, dict):
             return None
         at, kind, voltage = row.get("at"), row.get("kind"), row.get("voltage")
         if not finite_number(at) or not finite_number(voltage):
             return None
-        if not isinstance(kind, str) or kind not in (
-            ABNORMAL | {"recovered", "normal"}
-        ):
+        if not isinstance(kind, str) or kind not in allowed:
             return None
         if not previous <= at <= last or not 0 <= voltage <= 400:
             return None
@@ -92,9 +91,8 @@ def transition_duration(rows, start, last, end):
 
 def project_episode(db: sqlite3.Connection, raw, now, phases):
     """Read only through the caller's already-open read transaction."""
-    if not db.in_transaction or not db.execute(
-        "PRAGMA query_only"
-    ).fetchone()[0]:
+    query_only = db.execute("PRAGMA query_only").fetchone()[0]
+    if not db.in_transaction or query_only != 1:
         raise ValueError("read transaction required")
     interval = episode_interval(raw, now, phases)
     if interval is None:
