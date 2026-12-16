@@ -24,6 +24,7 @@ METHODS = (
     "send_graphic_candidate",
     "publish_graphic_status",
     "_publish_graphic_status_locked",
+    "note_failed_graphic_publish",
     "update_graphic_status",
     "_update_graphic_status_locked",
     "edit_existing_status_media",

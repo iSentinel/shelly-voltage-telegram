@@ -1,3 +1,13 @@
+## Unreleased - stop endless status publish blocking
+
+- Treat a clear Telegram 4xx answer to a status send as "nothing was
+  posted": drop the send marker at once so the next cycle can retry.
+- Keep the marker after a timeout or 5xx answer, log the reason, and send
+  administrators one private warning after 30 minutes.
+- Add the private admin command `/status_reconcile <post>` that removes
+  only that marker after a person has checked the channel; a pending
+  replacement after power returns is kept and published next cycle.
+
 ## 0.5.30-hw - honor Telegram photo edit delays
 
 - Wait for the full Telegram retry interval before another photo edit or
