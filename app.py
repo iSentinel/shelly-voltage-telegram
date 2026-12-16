@@ -87,6 +87,10 @@ VOLTAGE_ALERT_STATES = {
 RECOVERY_STATUS_STABLE_SECONDS = 15 * 60
 RECOVERY_STATUS_STABLE_KEY = "voltage_recovery_stable_since"
 RECOVERY_ROTATION_PENDING_KEY = "telegram_recovery_rotation_pending_at"
+GRAPHIC_PUBLISH_PENDING_KEY = "telegram_graphic_publish_pending"
+# How long an unconfirmed status send may block new posts before the
+# administrators get a private message about it.
+STUCK_PUBLISH_ALERT_SECONDS = 30 * 60
 STOP = threading.Event()
 
 MENU_ALLOWED_ACTIONS = (
@@ -846,6 +850,19 @@ class Storage:
         with closing(self.connect()) as db, db:
             db.execute("DELETE FROM meta WHERE key=?", (key,))
 
+    def release_status_post(self, key: str, value: str) -> bool:
+        """Remove a send marker, but only if it still holds this value.
+
+        The value check keeps a newer marker, written by another send,
+        from being removed by mistake.
+        """
+
+        with closing(self.connect()) as db, db:
+            cursor = db.execute(
+                "DELETE FROM meta WHERE key=? AND value=?", (key, value)
+            )
+            return cursor.rowcount == 1
+
     def audit_setting(
         self,
         user_id: str,
@@ -1532,6 +1549,24 @@ class TelegramPhotoRateLimited(RuntimeError):
     """Telegram asked the bot to wait before another status photo edit."""
 
 
+class TelegramSendRefused(RuntimeError):
+    """Telegram answered with a 4xx error, so no post was created."""
+
+
+def telegram_refused(payload: dict) -> bool:
+    """Return true only for a clear Telegram 4xx answer.
+
+    Telegram sends such an answer after it has decided not to post. A
+    timeout, a broken connection or a 5xx answer leaves the result unknown,
+    because the post may still have been created.
+    """
+
+    code = payload.get("error_code")
+    return (
+        payload.get("ok") is False and type(code) is int and 400 <= code < 500
+    )
+
+
 def telegram_upload_message_id(
     payload: object, http_status: int, method: str
 ) -> int:
@@ -1549,6 +1584,8 @@ def telegram_upload_message_id(
         and payload.get("error_code") == 400
     ):
         raise TelegramPhotoRejected(detail)
+    if telegram_refused(payload):
+        raise TelegramSendRefused(detail)
     raise RuntimeError(detail)
 
 
@@ -1624,6 +1661,8 @@ class Telegram:
             logger.warning("Telegram rate limited; retry in {:.1f}s", delay)
             time.sleep(delay)
             data = self._post(method, payload)
+        if telegram_refused(data):
+            raise TelegramSendRefused(safe_telegram_api_error(data))
         if not data.get("ok"):
             raise RuntimeError(safe_telegram_api_error(data))
         return data["result"]
@@ -2770,6 +2809,10 @@ class Monitor:
         self.config_lock = threading.RLock()
         self.status_publish_lock = threading.RLock()
         self.status_cleanup_lock = threading.Lock()
+        # When this process first saw the current unconfirmed status send,
+        # and which marker it already reported to the administrators.
+        self.stuck_publish_seen_at: float | None = None
+        self.stuck_publish_alerted: str | None = None
         self.storage = Storage(cfg.database_path, cfg.timezone)
         self.meter_type = cfg.shelly_meter_type
         self.state = RuntimeState()
@@ -3520,11 +3563,35 @@ class Monitor:
                 key, new_id, target, kind, (pending_key, intent)
             )
         except Exception as exc:
-            logger.warning("Graphic publish pending: {}", type(exc).__name__)
+            self.note_failed_graphic_publish(exc, pending_key, intent)
             return False
         self.delete_previous_voltage_status(old_id, new_id)
         self.ensure_status_pinned(new_id)
         return True
+
+    def note_failed_graphic_publish(
+        self, exc: Exception, pending_key: str, intent: str
+    ) -> None:
+        """Unblock after a clear refusal; keep the marker if unsure.
+
+        A clear refusal means Telegram created nothing, so the marker can go
+        and the next try is safe. Any other error may have left a post in
+        the channel, so the marker stays until an administrator checks it
+        (see /status_reconcile).
+        """
+
+        if isinstance(exc, TelegramSendRefused):
+            self.storage.release_status_post(pending_key, intent)
+            logger.warning("Graphic publish refused by Telegram: {}", exc)
+            return
+        # Telegram errors are already cleaned of secrets; others are not.
+        detail = str(exc) if isinstance(exc, RuntimeError) else ""
+        logger.warning(
+            "Graphic publish result unknown for {}: {} {}",
+            intent,
+            type(exc).__name__,
+            detail,
+        )
 
     def update_graphic_status(self, text: str) -> bool:
         """Serialize verified edits with any concurrent new publication."""
@@ -6235,6 +6302,7 @@ class Monitor:
             ("weekly_private", self.maybe_weekly_private_reports),
             ("database", self.maybe_database_maintenance),
             ("status_cleanup", self.maybe_cleanup_status),
+            ("stuck_publish", self.maybe_alert_stuck_publish),
         )
         for name, task in jobs:
             try:
@@ -6242,6 +6310,41 @@ class Monitor:
             except Exception as exc:
                 logger.warning(
                     "Periodic {} failed: {}", name, type(exc).__name__
+                )
+
+    def maybe_alert_stuck_publish(self) -> None:
+        """Warn administrators once when a status send stays unconfirmed.
+
+        While the marker exists the bot does not publish new status posts.
+        It cannot safely decide alone whether the old send reached the
+        channel, so after STUCK_PUBLISH_ALERT_SECONDS it asks a person to
+        check the channel and run /status_reconcile.
+        """
+
+        pending = self.storage.get_meta(GRAPHIC_PUBLISH_PENDING_KEY)
+        if pending is None:
+            self.stuck_publish_seen_at = None
+            self.stuck_publish_alerted = None
+            return
+        now = time.monotonic()
+        if self.stuck_publish_seen_at is None:
+            self.stuck_publish_seen_at = now
+        waited = now - self.stuck_publish_seen_at
+        if (
+            self.stuck_publish_alerted == pending
+            or waited < STUCK_PUBLISH_ALERT_SECONDS
+        ):
+            return
+        self.stuck_publish_alerted = pending
+        logger.warning("Status publish still unconfirmed: {}", pending)
+        old_id = pending.rpartition(":")[2]
+        text = tr(self.language, "status_pending_alert", old_id=old_id)
+        for admin_id in self.cfg.telegram_admin_user_ids:
+            try:
+                self.telegram.send(text, notify=True, chat_id=str(admin_id))
+            except Exception as exc:
+                logger.warning(
+                    "Stuck publish alert failed: {}", type(exc).__name__
                 )
 
     def maybe_database_maintenance(self) -> None:
@@ -6435,9 +6538,45 @@ class Monitor:
             self.change_private_preview_layout(sender_id, parts)
         elif command == "/week":
             self.handle_private_weekly(sender_id, parts)
+        elif command == "/status_reconcile":
+            self.handle_status_reconcile(sender_id, parts)
         else:
             return False
         return True
+
+    def handle_status_reconcile(
+        self, sender_id: str, parts: list[str]
+    ) -> None:
+        """Clear an unconfirmed status send after a person checked the channel.
+
+        The administrator names the post the bot tried to replace, for
+        example "/status_reconcile 1935". The marker is removed only if it
+        still points at that post, so a typo or a newer send is left alone.
+        The pending replacement after a power return is kept, so the bot
+        publishes the new status post on its next cycle.
+        """
+
+        # Same lock as publishing: never remove the marker mid-send.
+        with self.status_publish_lock:
+            pending = self.storage.get_meta(GRAPHIC_PUBLISH_PENDING_KEY)
+            target = self.telegram.status_chat_id
+            asked = f"{target}:{parts[1]}" if len(parts) == 2 else None
+            done = (
+                pending is not None
+                and pending == asked
+                and self.storage.release_status_post(
+                    GRAPHIC_PUBLISH_PENDING_KEY, pending
+                )
+            )
+        if done:
+            self.storage.audit_setting(
+                sender_id, "status_reconcile", pending, "cleared"
+            )
+            text = tr(self.language, "status_reconcile_done")
+        else:
+            current = pending.rpartition(":")[2] if pending else "-"
+            text = tr(self.language, "status_reconcile_usage", old_id=current)
+        self.telegram.send(text, notify=False, chat_id=sender_id)
 
     def handle_private_weekly(self, sender_id: str, parts: list[str]) -> None:
         """Serve manual reports and explicit weekly private subscriptions."""

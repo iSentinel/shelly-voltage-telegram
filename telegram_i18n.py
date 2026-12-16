@@ -181,6 +181,19 @@ _TEXT = {
         "maintenance_admin_only": (
             "Только администратор может менять режим обслуживания."
         ),
+        "status_pending_alert": (
+            "⚠️ Бот не знает, дошло ли новое статусное фото вместо "
+            "поста №{old_id}, и пока не публикует новые статусы.\n"
+            "Проверьте канал. Если после №{old_id} есть лишнее фото бота, "
+            "удалите его. Затем отправьте /status_reconcile {old_id}"
+        ),
+        "status_reconcile_done": (
+            "✅ Отметка снята. Бот опубликует статус в следующем цикле."
+        ),
+        "status_reconcile_usage": (
+            "Использование: /status_reconcile <номер поста>. "
+            "Сейчас ожидается: {old_id}"
+        ),
         "maintenance_status": "🛠 Обслуживание: {value}",
         "maintenance_usage": (
             "Использование: /maintenance 60 или /maintenance off"
@@ -530,6 +543,19 @@ _TEXT = {
         "maintenance_admin_only": (
             "Лише адміністратор може змінювати режим обслуговування"
         ),
+        "status_pending_alert": (
+            "⚠️ Бот не знає, чи дійшло нове статусне фото замість "
+            "допису №{old_id}, і поки не публікує нові статуси.\n"
+            "Перевірте канал. Якщо після №{old_id} є зайве фото бота, "
+            "видаліть його. Потім надішліть /status_reconcile {old_id}"
+        ),
+        "status_reconcile_done": (
+            "✅ Позначку знято. Бот опублікує статус у наступному циклі."
+        ),
+        "status_reconcile_usage": (
+            "Використання: /status_reconcile <номер допису>. "
+            "Зараз очікується: {old_id}"
+        ),
         "maintenance_status": "🛠 Обслуговування: {value}",
         "maintenance_usage": (
             "Використання: /maintenance 60 або /maintenance off"
@@ -826,6 +852,20 @@ _TEXT = {
         "command_error": "Error: {error}",
         "maintenance_admin_only": (
             "Only an administrator can change maintenance mode"
+        ),
+        "status_pending_alert": (
+            "⚠️ The bot does not know whether the new status photo "
+            "replacing post #{old_id} reached the channel, so it is not "
+            "publishing new status posts.\n"
+            "Check the channel. If there is an extra bot photo after "
+            "#{old_id}, delete it. Then send /status_reconcile {old_id}"
+        ),
+        "status_reconcile_done": (
+            "✅ Marker cleared. The bot will publish the status next cycle."
+        ),
+        "status_reconcile_usage": (
+            "Usage: /status_reconcile <post number>. "
+            "Currently expected: {old_id}"
         ),
         "maintenance_status": "🛠 Maintenance: {value}",
         "maintenance_usage": "Usage: /maintenance 60 or /maintenance off",
